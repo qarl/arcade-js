@@ -824,5 +824,8 @@ names the stack words the oracle itself consumes and rewrites (a popped argument
 at the window top only where the routine reseats the stack (reset, an S-as-counter `txs`); such a gate may
 also skip the reseated stack's own push slots outside the window, each named with why it is dead. A whole-run
 trace gate takes the floor per sampled frame (the shallower of the two runs' SPs; inside an interrupt, the SP of
-the code it interrupted). Any other widening is a FAIL, however green the gate.
+the code it interrupted). Any other widening is a FAIL, however green the gate. R43 covers gates that run:
+a retired (skipped) gate checks nothing. Its routine counts as covered only through a running gate that
+drives it as a callee, above that gate's floor; Donkey Kong's and The Pit's whole-game gates do not hear a
+stray write into the stack window.
 *See docs/runbook.md §4 (Fidelity).*

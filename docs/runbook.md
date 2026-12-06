@@ -383,8 +383,11 @@ feeds the next batch's targets.
   rewrites stack words it consumed itself (a popped argument, an `inc sp`): those are dead once it returns.
   Where the routine reseats the stack (reset), take the floor from the SP the ROM seats. Every cell from the
   floor up is compared, so a write into the caller's frame is heard; never exclude the whole window to make a
-  gate pass. **Derive live-out from the oracle, never the module header** (a
-  gate whose excluded set matches its module asserts the divergence — green on broken, red on correct).
+  gate pass. That holds only for a gate that RUNS: a retired (skipped) gate hears nothing. Its routine is
+  covered only where a running gate drives it as a callee, and only above that gate's floor; with no such
+  caller it rests on its game's whole-game gates, and Donkey Kong's and The Pit's do not hear a stray write
+  into the stack window. **Derive live-out from the oracle, never the module header** (a gate whose excluded
+  set matches its module asserts the divergence — green on broken, red on correct).
   When a routine's live-out **is** a register, add a **standing register-comparison arm** — a memory-only
   gate passes a register-valued rewrite that is wholly wrong. Every gate carries teeth. Test by
   **capture-clone-replay** (hook the address, `m.clone()` at each real dispatch, replay in isolation); for

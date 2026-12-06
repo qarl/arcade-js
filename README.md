@@ -136,12 +136,15 @@ screen, and that a collected one drops out of the cycle and holds still, is a fi
 in the machine code for it to live.
 
 Almost every such routine keeps a gate of its own proving it memory-equivalent to the faithful
-translation, so readability is not bought with correctness. The routines with no gate file of their
-own are listed by address in [`tools/equivalence-debt.txt`](tools/equivalence-debt.txt): mostly
-coroutines (boot, main loops, frame waits) and second entry points into a module, many of which are
-compared to the oracle inside the gate for that module's other entry. A test fails if any routine
-outside that list has no gate file. Where each game stands in that sweep is in the
-[status table](#games) below.
+translation, so readability is not bought with correctness. A routine with neither a gate file of its own
+nor a sibling gate that declares it must be listed by address in
+[`tools/equivalence-debt.txt`](tools/equivalence-debt.txt), and a test fails if any routine is in neither. A
+gate file is not always a running gate: in Donkey Kong and The Pit some are retired (skipped), each with its
+reason in the skip (in The Pit, routines of the control spine; in Donkey Kong, routines whose caller now
+calls them directly or hands them its staging cursor). Such a routine is still checked, above the gate's stack
+floor, where a running gate drives it as a callee; otherwise it rests on the whole-game gates, whose oracle
+comparisons cover game RAM frame by frame but do not hear a stray write into the stack window. Where each
+game stands in that sweep is in the [status table](#games) below.
 
 Alongside the code, the game's **mechanics** are written up in the same way: *grounded by playing it
 in MAME*, not guessed from the source. The same oracle does double duty — a **gate** that checks the
@@ -290,8 +293,9 @@ at 2× speed; over this 35-second run the largest single-frame difference is 0.1
 - **Thousands of unit tests** (`npm test`), with mutation patches recorded next to the
   assertions they justify, so a test that cannot fail is visible as such. Almost every idiomatic
   rewrite also carries its own memory-equivalence test against the frozen oracle, nearly always with
-  deliberately-broken twins it must catch; the routines without one are listed in
-  `tools/equivalence-debt.txt`.
+  deliberately-broken twins it must catch; the routines without one are declared by a sibling gate
+  or listed in `tools/equivalence-debt.txt`, and the retired (skipped) ones rest on a caller's gate or the
+  whole-game gates.
 - **State and write diffs.** RAM and the hardware write surface are diffed independently of
   pixels, which separates "the CPU translation is wrong" from "the video model is wrong."
 
