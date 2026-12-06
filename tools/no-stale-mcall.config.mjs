@@ -15,7 +15,6 @@ export const ALLOWED = {
     "enterPlayMode.js": [0x031a], // -> round init (falls into mainLoop)
     "advanceToNextLevel.js": [0x031a],
     "setUpRoundAndHoldIntro.js": [0x031a],
-    "holdRoundIntroLoop.js": [0x031a],
     "resetStateAndShowSetup.js": [0x01f9], // -> reset/entry handler (re-enters play)
     "submitHighScoresAndReset.js": [0x01f9],
     "rearmMachineAndBranchOnCredits.js": [0x021c], // -> credit-screen hold (displays forever)

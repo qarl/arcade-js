@@ -7,7 +7,7 @@
 // translated game across the whole run, over the used game-state region [0x8000, gameStateHi]
 // (minus the cycle-proxy cells that hold a bounded frame-phase offset). This is the capstone the
 // per-routine equivalence tests and the swap gate build toward: not "each routine matches in
-// isolation" but "all 169 routines run together AS the game and reproduce the translated oracle"
+// isolation" but "all routines run together AS the game and reproduce the translated oracle"
 // (which is itself pixel-validated vs MAME 0.288).
 //
 // Above gameStateHi is the Z80 stack + unused work RAM; it is not compared (a direct idiomatic
@@ -36,7 +36,7 @@ const FRAMES = 700; // enough to boot, run attract setup, and enter the playable
 const { pollPCs, stateExclude, idiomatic } = manifest.convergence;
 const { nmiReturnPC, gameStateHi } = idiomatic;
 
-test("the whole idiomatic game reproduces the translated oracle (all 169 routines live)", async () => {
+test("the whole idiomatic game reproduces the translated oracle (all routines live)", async () => {
   // Wire EVERY idiomatic routine that has a file.
   const spec = {};
   for (const [addr, meta] of Object.entries(ROUTINES)) {

@@ -25,7 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { Machine, resolveAllIdiomatic } from "../../machine.js";
 import manifest from "../../manifest.js";
 import { GAME_STATE, LEVEL, MEN_LEFT, TRANSITION_TIMER, POST_TRANSITION_MODE,
-  SCORE_LO, SCORE_HI, INITIALS_REMAINING, LOCKED_COLUMN, ENEMY1_X, ENEMY_WORK_X, ENEMY_WORK_TARGET_COL } from "../names.js";
+  SCORE_LO, SCORE_HI, INITIALS_REMAINING, LOCKED_COLUMN, ENEMY1_X, ENEMY_WORK_X, ENEMY_WORK_TARGET_COL, ACTIVE_PLAYER } from "../names.js";
 
 // 0x8048 = the rank a submitted score landed at (0 = did not place). A submitPlayerHighScore local,
 // deliberately NOT a names.js export (names.js's 0x8048 carries a different tentative round-setup name).
@@ -241,9 +241,10 @@ test("high-score initials entry (runHighScoreInitialsEntry / stepHighScoreInitia
 });
 
 // Two scenarios the tapes above never reach, run so the stack-window arm covers their routines.
-async function playScenario(useIdiomatic, frames, input, poke) {
+async function playScenario(useIdiomatic, frames, input, poke, setup) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  if (setup) setup(m);
   const powerOn = Buffer.from(m.dumpState());
   const frames_ = [];
   const states = new Set();
@@ -261,9 +262,19 @@ async function playScenario(useIdiomatic, frames, input, poke) {
 
 test("two-player start (stepRoundSubPhaseAndBranch): idiomatic coroutine == translated oracle", async () => {
   const coins2Start2 = (fi) => ({ 0xa000: 0, 0xa800: ((fi >= 402 && fi < 410) || (fi >= 430 && fi < 438) ? 0x01 : 0) | (fi >= 462 && fi < 470 ? 0x02 : 0) });
-  const idi = await playScenario(true, 560, coins2Start2);
+  // Witness: a write to ACTIVE_PLAYER made from inside stepRoundSubPhaseAndBranch itself.
+  let ran = false;
+  const spy = (m) => {
+    const write8 = m.mem.write8.bind(m.mem);
+    m.mem.write8 = (a, v, b) => {
+      if (a === ACTIVE_PLAYER && /stepRoundSubPhaseAndBranch/.test(new Error().stack)) ran = true;
+      return write8(a, v, b);
+    };
+  };
+  const idi = await playScenario(true, 560, coins2Start2, null, spy);
   const tr = await playScenario(false, 560, coins2Start2);
   assert.ok(idi.states.has(2), `no two-player game started (GAME_STATE seen: ${[...idi.states]})`);
+  assert.ok(ran, "stepRoundSubPhaseAndBranch never ran in the two-player start");
   assertIdentical(idi, tr, "two-player start");
 });
 

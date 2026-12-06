@@ -738,7 +738,7 @@ export const OBJ1_SPRITE_CODE = 0x8231;
 /**
  *  LOOP_COUNTER (0x800a) — Memory-resident down-counter seeded to an iteration count then
  *  decremented to 0 to repeat a loop body; grounded identically across setup-repeat
- *  setUpRoundAndHoldIntro/holdRoundIntroLoop, screen-hold showSetupScreen, and animation-tier showBonusScreen. [seen]
+ *  setUpRoundAndHoldIntro (its intro-hold loop), screen-hold showSetupScreen, and animation-tier showBonusScreen. [seen]
  */
 export const LOOP_COUNTER = 0x800a;
 
@@ -1244,7 +1244,6 @@ export const ROUTINES = {
   0x0278: { name: "dockManAndDispatchRoundBoundary", role: "round-boundary dispatcher — decrement the active player's lives (the death path) + persist their record, then route to next-round setup or game-over teardown", cert: "seen" },
   0x02a1: { name: "stepRoundSubPhaseAndBranch", role: "sequence the round sub-phase byte and hand off to round setup or teardown", cert: "seen" },
   0x02ca: { name: "setUpRoundAndHoldIntro", role: "one-time round-start setup — load saved progress, configure difficulty from the DSW, unmute audio, build the board + play the start sound, then hold the intro", cert: "seen" },
-  0x02e1: { name: "holdRoundIntroLoop", role: "the round-start intro-hold loop — repaint the PLAYERS HUD label and a playfield strip across short frame-waits, then hand to round-loop setup", cert: "seen" },
   0x02fd: { name: "advanceToNextLevel", role: "board complete — bump the level counter, persist progress, rebuild the screen, show the bonus screen, then re-init the next (harder) round", cert: "seen" },
   0x031a: { name: "initRoundAndEnterMainLoop", role: "final per-round (re)init — run the pre-play setup chain, derive the main-loop pacing delay, clear the frame counter, then enter the main loop", cert: "seen" },
   0x0348: { name: "mainLoop", role: "the in-game / attract-demo main loop — drive one frame of game work, forever", cert: "seen" },

@@ -7,7 +7,7 @@
  * colour 0.
  *
  * CRAFTED-ENTRY, because attract never dispatches paintPlayfieldStripCol1Row11 (it is round setup — the
- * caller holdRoundIntroLoop/setUpRoundAndHoldIntro only runs once a game starts). So we capture REAL machine
+ * caller setUpRoundAndHoldIntro (its intro-hold loop) only runs once a game starts). So we capture REAL machine
  * states at a routine it shares that attract DOES dispatch — loc_3dae, the shared row/col -> offset calc
  * (first entered ~frame 81) — clone at its entry, and run oracle-vs-idiomatic on those states. The routine
  * supplies all of its own inputs (it overwrites the cursor/count/fill scratch it reads and sets its own
