@@ -39,6 +39,23 @@ export function deadStackBelow(scratch, liveFloor) {
   return (addr) => addr != null && addr >= scratch.lo && addr < top;
 }
 
+/** First sample whose stack-window byte differs from `powerOn`, or null. For an idiomatic run, whose guest SP
+ * is inert, any change in the window is a stray write (one undone before the next sample is not heard). */
+export function firstStackWindowWrite(dumps, powerOn, offsetToAddr, scratch) {
+  const offs = [];
+  for (let o = 0; o < powerOn.length; o++) {
+    const a = offsetToAddr(o);
+    if (a != null && a >= scratch.lo && a < scratch.hi) offs.push(o);
+  }
+  if (offs.length !== scratch.hi - scratch.lo) throw new Error("stack window is not wholly in the dumped state");
+  for (let f = 0; f < dumps.length; f++) {
+    for (const o of offs) {
+      if (dumps[f][o] !== powerOn[o]) return { frame: f, addr: offsetToAddr(o), was: powerOn[o], now: dumps[f][o] };
+    }
+  }
+  return null;
+}
+
 /** First differing register (exactly REG_FIELDS, the CPU's own file), or null when identical. */
 export function firstRegDiff(a, b) {
   for (const k of REG_FIELDS) {

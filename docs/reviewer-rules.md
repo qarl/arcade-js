@@ -825,7 +825,9 @@ at the window top only where the routine reseats the stack (reset, an S-as-count
 also skip the reseated stack's own push slots outside the window, each named with why it is dead. A whole-run
 trace gate takes the floor per sampled frame (the shallower of the two runs' SPs; inside an interrupt, the SP of
 the code it interrupted). Any other widening is a FAIL, however green the gate. R43 covers gates that run:
-a retired (skipped) gate checks nothing. Its routine counts as covered only through a running gate that
-drives it as a callee, above that gate's floor; Donkey Kong's and The Pit's whole-game gates do not hear a
-stray write into the stack window.
+a retired (skipped) gate checks nothing. Its routine counts as covered through a running gate that drives
+it as a callee (above that gate's floor) or the whole-game stack-window arm (`firstStackWindowWrite`), which
+a game with retired gates runs in each of its whole-game idiomatic-vs-oracle gates. A retired routine the
+live game runs that neither a running caller gate nor an armed run reaches is a FAIL: the reviewer checks a
+planted write into the caller's frame in it goes red.
 *See docs/runbook.md §4 (Fidelity).*

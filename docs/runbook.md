@@ -384,10 +384,14 @@ feeds the next batch's targets.
   Where the routine reseats the stack (reset), take the floor from the SP the ROM seats. Every cell from the
   floor up is compared, so a write into the caller's frame is heard; never exclude the whole window to make a
   gate pass. That holds only for a gate that RUNS: a retired (skipped) gate hears nothing. Its routine is
-  covered only where a running gate drives it as a callee, and only above that gate's floor; with no such
-  caller it rests on its game's whole-game gates, and Donkey Kong's and The Pit's do not hear a stray write
-  into the stack window. **Derive live-out from the oracle, never the module header** (a gate whose excluded
-  set matches its module asserts the divergence — green on broken, red on correct).
+  covered by a running gate that drives it as a callee (above that gate's floor) or by the **stack-window
+  arm** of the whole-game gates: the idiomatic SP is inert (below), so `core/equivalence.js`
+  `firstStackWindowWrite` requires every window byte to keep its power-on value on every sampled frame of the
+  idiomatic run (a write undone before the sample is not heard). A game with retired gates runs the arm in
+  each of its whole-game idiomatic-vs-oracle gates, and every retired routine the live game runs must be
+  reached by one of them or by a running caller gate: prove it with a planted write into the caller's frame
+  in each such routine, which must go red. **Derive live-out from the oracle, never the module header** (a
+  gate whose excluded set matches its module asserts the divergence — green on broken, red on correct).
   When a routine's live-out **is** a register, add a **standing register-comparison arm** — a memory-only
   gate passes a register-valued rewrite that is wholly wrong. Every gate carries teeth. Test by
   **capture-clone-replay** (hook the address, `m.clone()` at each real dispatch, replay in isolation); for

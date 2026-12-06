@@ -141,10 +141,13 @@ nor a sibling gate that declares it must be listed by address in
 [`tools/equivalence-debt.txt`](tools/equivalence-debt.txt), and a test fails if any routine is in neither. A
 gate file is not always a running gate: in Donkey Kong and The Pit some are retired (skipped), each with its
 reason in the skip (in The Pit, routines of the control spine; in Donkey Kong, routines whose caller now
-calls them directly or hands them its staging cursor). Such a routine is still checked, above the gate's stack
-floor, where a running gate drives it as a callee; otherwise it rests on the whole-game gates, whose oracle
-comparisons cover game RAM frame by frame but do not hear a stray write into the stack window. Where each
-game stands in that sweep is in the [status table](#games) below.
+calls them directly or hands them its staging cursor). Such a routine is still checked by a running gate
+that drives it as a callee, above that gate's stack floor, or by the whole-game gates: their oracle
+comparisons cover game RAM frame by frame, and since the rewritten game never uses the emulated stack, they
+also require its stack window to keep its power-on bytes on every sampled frame. A routine writing into its
+caller's stack frame is therefore caught in every game whether its own gate runs or not (for a retired one,
+when the write is still there at the next sampled frame). Where each game stands in that sweep is in the
+[status table](#games) below.
 
 Alongside the code, the game's **mechanics** are written up in the same way: *grounded by playing it
 in MAME*, not guessed from the source. The same oracle does double duty — a **gate** that checks the

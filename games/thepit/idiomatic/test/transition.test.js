@@ -25,12 +25,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { Machine, resolveAllIdiomatic } from "../../machine.js";
 import manifest from "../../manifest.js";
 import { GAME_STATE, LEVEL, MEN_LEFT, TRANSITION_TIMER, POST_TRANSITION_MODE,
-  SCORE_LO, SCORE_HI, INITIALS_REMAINING } from "../names.js";
+  SCORE_LO, SCORE_HI, INITIALS_REMAINING, LOCKED_COLUMN, ENEMY1_X, ENEMY_WORK_X, ENEMY_WORK_TARGET_COL } from "../names.js";
 
 // 0x8048 = the rank a submitted score landed at (0 = did not place). A submitPlayerHighScore local,
 // deliberately NOT a names.js export (names.js's 0x8048 carries a different tentative round-setup name).
 const LANDED_RANK = 0x8048;
 import { runWatchdogGame, runIdiomaticGame } from "../../../../core/frame-stepped.js";
+import { firstStackWindowWrite } from "../../../../core/equivalence.js";
 
 const ROM_PATH = new URL("../../rom/maincpu.bin", import.meta.url);
 const ROM_PRESENT = existsSync(ROM_PATH);
@@ -60,6 +61,7 @@ function tapeInput(fi) {
 async function play(useIdiomatic, postMode, { lastLife = false } = {}) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
   const frames = [];
   const onFrame = (mm, fi) => {
     mm.io.inputAssert = tapeInput(fi);
@@ -75,10 +77,19 @@ async function play(useIdiomatic, postMode, { lastLife = false } = {}) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: FRAMES, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: FRAMES, onFrame });
-  return { frames, r, level: m.mem.read8(LEVEL), men: m.mem.read8(MEN_LEFT), state: m.mem.read8(GAME_STATE) };
+  return { frames, powerOn, r, level: m.mem.read8(LEVEL), men: m.mem.read8(MEN_LEFT), state: m.mem.read8(GAME_STATE) };
+}
+
+// The idiomatic SP is inert, so the stack window must keep its power-on bytes on every sample.
+function assertStackInert(run, label) {
+  const [lo, hi] = stateExclude.stack;
+  const probe = new Machine(ROM);
+  const w = firstStackWindowWrite(run.frames, run.powerOn, (o) => probe.stateOffsetToAddr(o), { lo, hi });
+  assert.equal(w, null, w && `${label} frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)} (${w.was} -> ${w.now})`);
 }
 
 function assertIdentical(idi, tr, label) {
+  assertStackInert(idi, label);
   const excl = new Set(stateExclude.cells || []);
   const probe = new Machine(ROM);
   const BPF = tr.frames[0].length;
@@ -130,6 +141,7 @@ test("game-over teardown (submitHighScoresAndReset): idiomatic coroutine == tran
 async function playColourTest(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
   const frames = [];
   const onFrame = (mm) => {
     mm.io.dsw = 0x80;                     // colour-test DIP (read at 0xb000)
@@ -142,7 +154,7 @@ async function playColourTest(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 40, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 40, onFrame });
-  return { frames, r, state: m.mem.read8(GAME_STATE) };
+  return { frames, powerOn, r, state: m.mem.read8(GAME_STATE) };
 }
 
 test("colour-test DIP (applyDipSwitches -> restartMain(showColourTestScreen)): idiomatic coroutine == translated oracle", async () => {
@@ -162,6 +174,7 @@ test("colour-test DIP (applyDipSwitches -> restartMain(showColourTestScreen)): i
 async function playColdReset(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
   const frames = [];
   const CREDIT_MIRROR_A = 0x801c;
   const onFrame = (mm, fi) => {
@@ -171,7 +184,7 @@ async function playColdReset(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 360, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 360, onFrame });
-  return { frames, r };
+  return { frames, powerOn, r };
 }
 
 test("credit-corruption cold-reset (serviceVblankNmi -> nextMain=coldBootInit): idiomatic coroutine == translated oracle", async () => {
@@ -191,6 +204,7 @@ test("credit-corruption cold-reset (serviceVblankNmi -> nextMain=coldBootInit): 
 async function playHighScore(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
   const frames = [];
   let placedRank = 0, minInitials = 9;
   const onFrame = (mm, fi) => {
@@ -212,7 +226,7 @@ async function playHighScore(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 880, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 880, onFrame });
-  return { frames, r, placedRank, minInitials };
+  return { frames, powerOn, r, placedRank, minInitials };
 }
 
 test("high-score initials entry (runHighScoreInitialsEntry / stepHighScoreInitialsEntry): idiomatic coroutine == translated oracle", async () => {
@@ -224,4 +238,43 @@ test("high-score initials entry (runHighScoreInitialsEntry / stepHighScoreInitia
   assert.equal(idi.minInitials, 0, `idiomatic did not commit all three initials (min INITIALS_REMAINING=${idi.minInitials})`);
   assert.equal(idi.minInitials, tr.minInitials, "idiomatic and translated committed a different number of initials");
   assertIdentical(idi, tr, "high-score");
+});
+
+// Two scenarios the tapes above never reach, run so the stack-window arm covers their routines.
+async function playScenario(useIdiomatic, frames, input, poke) {
+  const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
+  const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
+  const frames_ = [];
+  const states = new Set();
+  const onFrame = (mm, fi) => {
+    mm.io.inputAssert = input(fi);
+    if (poke) poke(mm, fi);
+    states.add(mm.mem.read8(GAME_STATE));
+    frames_.push(Buffer.from(mm.dumpState()));
+  };
+  const r = useIdiomatic
+    ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: frames, onFrame })
+    : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: frames, onFrame });
+  return { frames: frames_, powerOn, r, states, men: m.mem.read8(MEN_LEFT) };
+}
+
+test("two-player start (stepRoundSubPhaseAndBranch): idiomatic coroutine == translated oracle", async () => {
+  const coins2Start2 = (fi) => ({ 0xa000: 0, 0xa800: ((fi >= 402 && fi < 410) || (fi >= 430 && fi < 438) ? 0x01 : 0) | (fi >= 462 && fi < 470 ? 0x02 : 0) });
+  const idi = await playScenario(true, 560, coins2Start2);
+  const tr = await playScenario(false, 560, coins2Start2);
+  assert.ok(idi.states.has(2), `no two-player game started (GAME_STATE seen: ${[...idi.states]})`);
+  assertIdentical(idi, tr, "two-player start");
+});
+
+test("enemy-catch death (tickObjectDwellThenTransition): idiomatic coroutine == translated oracle", async () => {
+  // Lock enemy 1's column onto its own target column: its mover takes the catch-dwell path, and the
+  // dwell's expiry docks a man through the round boundary.
+  const TARGET_COL_IN_RECORD = ENEMY1_X + (ENEMY_WORK_TARGET_COL - ENEMY_WORK_X);
+  const poke = (mm, fi) => { if (fi === FORCE_AT) mm.mem.write8(LOCKED_COLUMN, mm.mem.read8(TARGET_COL_IN_RECORD)); };
+  const idi = await playScenario(true, 1200, tapeInput, poke);
+  const tr = await playScenario(false, 1200, tapeInput, poke);
+  assert.equal(idi.men, 2, `the catch did not dock a man (MEN_LEFT=${idi.men})`);
+  assert.equal(idi.men, tr.men, "idiomatic and translated docked a different man count");
+  assertIdentical(idi, tr, "enemy-catch");
 });

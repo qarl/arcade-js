@@ -38,7 +38,7 @@ import {
 import manifest from "../../manifest.js";
 import { installEntropyPin } from "../../../../core/entropy-pin.js";
 import { runIdiomaticGame, runCycleFree } from "../../../../core/frame-stepped.js";
-import { deadStackBelow } from "../../../../core/equivalence.js";
+import { deadStackBelow, firstStackWindowWrite } from "../../../../core/equivalence.js";
 
 const ROM_DIR = new URL("../../rom/", import.meta.url);
 const ROM_PRESENT = existsSync(new URL("maincpu.bin", ROM_DIR));
@@ -74,6 +74,13 @@ function firstLiveDiff(x, y) {
   return null;
 }
 
+/** SP is inert in the idiomatic run, so the stack window must keep its power-on bytes on every sample. */
+function assertStackInert(run, powerOn, label) {
+  const probe = new Machine(ROM, {});
+  const w = firstStackWindowWrite(run.dumps, powerOn, (o) => probe.stateOffsetToAddr(o), { lo: STACK_LO, hi: STACK_HI });
+  assert.equal(w, null, w && `${label} frame ${w.frame}: stray write into the stack window at ${hex(w.addr)} (${w.was} -> ${w.now})`);
+}
+
 /** The pure-translated oracle under runCycleFree, sampled at the same 0x02BD vblank wait. */
 function runOracle(frames) {
   const mt = new Machine(ROM, {});
@@ -103,6 +110,7 @@ test("the idiomatic spine reproduces the translated oracle (coroutine go-live)",
   // reproduces byte-for-byte; only the dead stack scratch is excluded (see the comparison below).
   const mi = new Machine(ROM, { overrides });
   installEntropyPin(mi, manifest.entropyPin);
+  const powerOn = Buffer.from(mi.dumpState());
   const idi = { dumps: [], sps: [] };
   const ri = runIdiomaticGame(mi, {
     bootAddr: 0x0000,
@@ -120,6 +128,7 @@ test("the idiomatic spine reproduces the translated oracle (coroutine go-live)",
   // memory-equivalence contract (manifest.convergence.stateExclude): idiomatic leaves are
   // DIRECT-called, so the oracle's transient push16/ret bytes below SP are never written — dead,
   // never read as data — while every LIVE cell must still match byte-for-byte.
+  assertStackInert(idi, powerOn, "idiomatic spine");
   const d = firstLiveDiff(idi, tr);
   assert.equal(d, null, d && `frame ${d.frame}: idiomatic spine diverged from translated at ${hex(d.addr)} ` +
     `(idiomatic ${d.a} vs translated ${d.b})`);
@@ -148,6 +157,7 @@ test("the FULL FLIP: all idiomatic routines live, guest SP inert every frame", a
     if (mi.regs.sp !== before) nmiFaults.push(`${hex(before)} -> ${hex(mi.regs.sp)}`);
   };
 
+  const powerOn = Buffer.from(mi.dumpState());
   const idi = { dumps: [], sps: [] };
   const SP_RESET = mi.regs.sp; // power-on value; nothing in the idiomatic layer seats or moves SP
   const spFaults = [];
@@ -186,6 +196,7 @@ test("the FULL FLIP: all idiomatic routines live, guest SP inert every frame", a
   // And the flip must still BE the oracle on every live cell, not merely stack-balanced.
   const tr = runOracle(FLIP_FRAMES);
   assert.equal(idi.dumps.length, tr.dumps.length, "frame counts differ between the full flip and the oracle");
+  assertStackInert(idi, powerOn, "the full flip");
   const d = firstLiveDiff(idi, tr);
   assert.equal(d, null, d && `frame ${d.frame}: the full flip diverged from translated at ${hex(d.addr)} ` +
     `(flip ${d.a} vs translated ${d.b})`);

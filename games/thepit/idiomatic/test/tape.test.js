@@ -22,6 +22,7 @@ import { Machine, resolveAllIdiomatic } from "../../machine.js";
 import manifest from "../../manifest.js";
 import { GAME_STATE, CREDIT_COUNT, PLAYER_X } from "../names.js";
 import { runWatchdogGame, runIdiomaticGame } from "../../../../core/frame-stepped.js";
+import { firstStackWindowWrite } from "../../../../core/equivalence.js";
 
 const ROM_PATH = new URL("../../rom/maincpu.bin", import.meta.url);
 const ROM_PRESENT = existsSync(ROM_PATH);
@@ -50,6 +51,7 @@ function tapeInput(fi, mode) {
 
 async function play(overrides, mode) {
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
+  const powerOn = Buffer.from(m.dumpState());
   const frames = [];
   const t = { peakCredit: 0, startedAt: -1, minPX: 256, maxPX: -1 };
   const onFrame = (mm, fi) => {
@@ -66,7 +68,15 @@ async function play(overrides, mode) {
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: FRAMES, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: FRAMES, onFrame });
   assert.equal(r.stopError, null, `${mode} run errored: ${r.stop}`);
-  return { frames, t };
+  return { frames, powerOn, t };
+}
+
+// The idiomatic SP is inert, so the stack window must keep its power-on bytes on every sample.
+function assertStackInert(run, label) {
+  const [lo, hi] = stateExclude.stack;
+  const probe = new Machine(ROM);
+  const w = firstStackWindowWrite(run.frames, run.powerOn, (o) => probe.stateOffsetToAddr(o), { lo, hi });
+  assert.equal(w, null, w && `${label} frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)} (${w.was} -> ${w.now})`);
 }
 
 // Byte-diff the used game-state region [0x8000, gameStateHi] minus the cycle-proxy cells.
@@ -98,6 +108,7 @@ test("coin+start tape: the game takes a credit and starts, idiomatic == translat
 
   // ...and idiomatic reproduces the translated oracle through coin -> credit -> start -> in-game.
   assertGameStateIdentical(idi.frames, tr.frames, "coin+start");
+  assertStackInert(idi, "coin+start");
 });
 
 test("dig tape: the player tunnels (PLAYER_X advances), idiomatic == translated", async () => {
@@ -112,4 +123,5 @@ test("dig tape: the player tunnels (PLAYER_X advances), idiomatic == translated"
   assert.equal(idi.t.maxPX, tr.t.maxPX, "player reached a different PLAYER_X in idiomatic vs translated");
 
   assertGameStateIdentical(idi.frames, tr.frames, "dig");
+  assertStackInert(idi, "dig");
 });

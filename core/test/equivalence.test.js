@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deadStackBelow, firstStateDiff } from "../equivalence.js";
+import { deadStackBelow, firstStackWindowWrite, firstStateDiff } from "../equivalence.js";
 
 const SCRATCH = { lo: 0x10, hi: 0x20 };
 
@@ -20,4 +20,15 @@ test("teeth: a write into the caller's frame is a diff, a push below it is not",
   const dead = deadStackBelow(SCRATCH, 0x18);
   assert.equal(firstStateDiff(a, push, at, dead), null);
   assert.equal(firstStateDiff(a, frame, at, dead).addr, 0x1a);
+});
+
+test("firstStackWindowWrite hears any window byte off its power-on value, and nothing outside", () => {
+  const addr = (o) => o; // identity layout: offset == address
+  const powerOn = new Uint8Array(0x30);
+  const win = { lo: 0x10, hi: 0x20 };
+  const frame = (a, v) => { const d = Uint8Array.from(powerOn); if (a != null) d[a] = v; return d; };
+  assert.equal(firstStackWindowWrite([frame(), frame(0x0f, 1), frame(0x20, 1)], powerOn, addr, win), null);
+  assert.deepEqual(firstStackWindowWrite([frame(), frame(0x1f, 7)], powerOn, addr, win), { frame: 1, addr: 0x1f, was: 0, now: 7 });
+  assert.deepEqual(firstStackWindowWrite([frame(0x10, 1)], powerOn, addr, win), { frame: 0, addr: 0x10, was: 0, now: 1 });
+  assert.throws(() => firstStackWindowWrite([], powerOn, addr, { lo: 0x28, hi: 0x38 }), /not wholly in the dumped state/);
 });
