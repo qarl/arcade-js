@@ -47,18 +47,18 @@ them before quoting any of it.
 | Metric | Count |
 |---|---:|
 | ROM routines in the frozen `translated/` oracle (`loc_XXXX.js`) | **429** |
-| — of which have a readable `idiomatic/` module | **429 (100%)** |
-| Addresses registered in `ROUTINES` (`idiomatic/names.js`), and therefore wired live | **406** |
-| — carrying an earned English name | 327 |
-| — still address-named `loc_XXXX` | 79 |
-| Idiomatic modules written but **not** registered in `ROUTINES` | **23** |
-| `ROUTINES` confidence split | 51 `code` / 355 `seen` / 0 `guess` |
-| `export const` entries in `names.js` | **313** |
-| — work-RAM cells (inside 0x6000–0x6BFF) | 206 |
-| — value consts outside work-RAM (ROM tables, packed words, hardware regs) | 105 |
+| — of which have a readable `idiomatic/` module (the rest are dead in `tools/idiomatic-boundaries.txt`) | **426** |
+| Addresses registered in `ROUTINES` (`idiomatic/names.js`), and therefore wired live | **415** |
+| — carrying an earned English name | 326 |
+| — still address-named `loc_XXXX` | 89 |
+| Idiomatic modules not registered in `ROUTINES` (direct-called by a registered sibling) | **11** |
+| `ROUTINES` confidence split | 0 `code` / 415 `seen` / 0 `guess` |
+| `export const` entries in `names.js` | **521** |
+| — work-RAM cells (inside 0x6000–0x6BFF) | 259 |
+| — value consts outside work-RAM (ROM tables, packed words, hardware regs) | 260 |
 | — structural exports (`ROUTINES` map, `STACK_SCRATCH` range) | 2 |
-| `names.js` cert-tag tokens | 172 `[seen]` / 181 `[code]` / 0 `[guess]` |
-| Per-routine memory-equivalence tests | 427 |
+| `names.js` cert-tag tokens | 438 `[seen]` / 40 `[code]` / 0 `[guess]` |
+| Per-routine memory-equivalence test files (some retired; see "The honest floor") | 426 |
 
 ```sh
 # routine coverage, registry split, and the unregistered list
@@ -89,44 +89,24 @@ MAME-grounded, so the Class-B naming pass raised it sharply — grounding those 
 
 ### The honest floor
 
-Three things are true at once, and only the first is "done":
+Three things hold:
 
-1. **Lifting is complete.** All 429 ROM routines the disassembler emits have a readable module,
-   and 427 have their own memory-equivalence gate against the frozen oracle. The two without are
-   `boot` (ROM 0x0000) and `mainLoop` (ROM 0x02BD) — the coroutine spine, gated whole by
-   `idiomatic/test/idiomatic.test.js` instead. `[code]`
+1. **Lifting is complete.** Every ROM routine the disassembler emits either has a readable module or
+   is accounted for as dead in `tools/idiomatic-boundaries.txt` (nothing live reaches its frozen
+   copy: every caller is itself replaced). `tools/idiomatic_gate.py` counts any other routine as
+   unlifted, and dkong is enrolled in that closure check. Each module has its own
+   `equivalence-<addr>` test against the frozen oracle; where that gate is retired, a running caller
+   gate or the whole-game stack-window arm covers the routine instead (runbook §4, Fidelity). `[code]`
 
-2. **Wiring is not.** `resolveAllIdiomatic()` — what the shipping player uses (`manifest.js`
+2. **Wiring is complete.** `resolveAllIdiomatic()` — what the shipping player uses (`manifest.js`
    declares `runtime: "idiomatic"`, and `web/worker.js` runs it under `runIdiomaticGame`) — builds
-   its override map by iterating `ROUTINES` and nothing else (`games/dkong/machine.js:1107`).
-   Registration *is* the wiring. The 23 modules absent from `ROUTINES` are therefore not executed:
-   at those addresses the live machine still runs the frozen oracle. They are written, reviewed and
-   gated; they are not live. `[code]`
+   its override map by iterating `ROUTINES`. A readable module absent from `ROUTINES` is called
+   directly as JS by a registered sibling; `tools/registry-coverage.config.mjs` names that caller
+   for each. `tools/translated_live_probe.mjs`, over the coin/start/play tape and over attract,
+   executes no translated routine. `[code]`
 
-   They are four clusters, each blocked on the same registration step:
-
-   | cluster | addresses |
-   |---|---|
-   | the 25m barrel machine's remaining interior (16) | `0x1F8D`, `0x1FAC`, `0x202F`, `0x2038`, `0x2053`, `0x2079`, `0x2083`, `0x20A2`, `0x20B5`, `0x20C3`, `0x20E1`, `0x2101`, `0x2118`, `0x2146`, `0x2153`, `0x215F` |
-   | the airborne-frame resolver and its object-collision follow-up (3) | `0x1C05`, `0x29AF`, `0x2B1C` |
-   | the task dispatcher, its inline-jump trampoline, and task 5 (3) | `0x00CA`, `0x02E3`, `0x062A` |
-   | the 50m sprite-object mid-body entry (1) | `0x0400` |
-
-3. **The readable layer is not yet self-contained.** Nineteen call sites inside `idiomatic/` reach
-   a callee by importing the frozen oracle (`from "../translated/loc_XXXX.js"`) even though the
-   address *is* registered and has a readable twin. Behaviour is unaffected — the oracle is what
-   the twin is gated against — but a reader following the call lands in per-instruction code.
-   `docs/reviewer-rules.md` R10 carries this as a standing review rule:
-
-   ```sh
-   node --input-type=module -e '
-   const fs=await import("node:fs"); const {ROUTINES}=await import("./games/dkong/idiomatic/names.js");
-   let n=0; for(const f of fs.readdirSync("games/dkong/idiomatic").filter(f=>f.endsWith(".js")))
-     for(const m of fs.readFileSync(`games/dkong/idiomatic/${f}`,"utf8")
-        .matchAll(/^import .*from "\.\.\/translated\/loc_([0-9a-f]{4})\.js";/gm))
-       if(ROUTINES[parseInt(m[1],16)]) { n++; console.log(f,"->",m[1],ROUTINES[parseInt(m[1],16)].name); }
-   console.log("stale:",n);'
-   ```
+3. **The readable layer is self-contained.** No idiomatic module imports the frozen oracle;
+   `tools/idiomatic_gate.py` holds that import count at zero.
 
 And one measurement about *understanding* rather than code. Net (a) of the enumeration in
 `docs/understanding.md` is written for `mem8[0x…]` bracket syntax, which this port does not use —
@@ -1323,15 +1303,13 @@ to-do is the enumeration in §1 (no bare-hex reads left, 12 uncentralized local 
     - **`loc_1e6d`**, the 50m board-won arm under `checkBoardWonByType`. The dispatcher above it is
       grounded; this arm's internals are not, so the hold marks an evidence gap in the arm, not in
       the routing.
-16. **`loc_0400` is an interior address, not an entry point.** The bytes at ROM 0x03FB are
+16. **ROM 0x0400 is an interior address, not an entry point.** The bytes at ROM 0x03FB are
     `ld a,(BOARD) / cp 0x02 / jp nz,0x0413`, and 0x0400 is that `jp nz` — the third instruction of
-    `slide50mSpriteRowAndServiceColorCycle` (registered at 0x03FB). It has a `translated/` module and
-    a lifted `idiomatic/` module that duplicate the parent's body entered one instruction later, but
-    no `ROUTINES` entry — it is unregistered, the "50m sprite-object mid-body entry" in §1's unwired
-    cluster. A scan of the whole image for the little-endian word `00 04` finds no vector pointing
+    `slide50mSpriteRowAndServiceColorCycle` (registered at 0x03FB). It has a `translated/` module
+    that duplicates the parent's body entered one instruction later, and no readable twin. A scan of the whole image for the little-endian word `00 04` finds no vector pointing
     there; the three `ld de,0x0400` sites are task messages (opcode 4, argument 0) posted through
-    `enqueueTask`, not addresses. Nothing reaches it as an entry, so it stays unregistered; the open
-    item is dropping the redundant module, not a decompile.
+    `enqueueTask`, not addresses. Nothing reaches it as an entry, so it is accounted for as dead in
+    `tools/idiomatic-boundaries.txt`.
 17. **The eight "dropping" barrels are unreconciled.** `BARREL_CLAIM_MODE` bit 7 selects the sprite
     and behaviour kind and bit 0 selects the waypoint table, and they are independent — but the
     grounding run that first suggested otherwise logged 8 alternate-kind stamps without recording
@@ -1375,11 +1353,10 @@ Named ROM data tables (in `names.js`): `SCORE_ADDEND_TABLE` (0x3529), `ATTRACT_S
 ## Appendix B — subsystem entry points
 
 Names as they exist in `idiomatic/` right now; roles are in `ROUTINES`, not repeated here.
-`loc_XXXX` entries are lifted and gated but not yet English-named; the four clusters listed in §1
-are lifted but not yet wired.
+`loc_XXXX` entries are lifted and gated but not English-named.
 
 - **Machine spine** — `boot` · `serviceVblankNmi` · `perFrame` · `mainLoop` · `loc_02e3` ·
-  `loc_00ca` · `dispatchInlineJumpTable` · `boardBitGate` · `gameActiveGuard` · `marioActiveGuard` ·
+  `loc_00ca` · `boardBitGate` · `gameActiveGuard` · `marioActiveGuard` ·
   `tickSubstateTimer` · `tickSubstatePrescaler` · `stirRandomSeed` · `blitSpritesViaDma`
 - **Tasks** — `enqueueTask` · `enqueueTaskBatch` · `addToScoreTask` · `resetScoreCounter` ·
   `drawScoreTask` · `drawStringVertical` · `drawCreditLineInAttract` · `loc_062a` ·

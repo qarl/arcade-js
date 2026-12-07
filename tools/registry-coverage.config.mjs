@@ -335,7 +335,7 @@ export const UNWIRED = {
     "loc_00ca.js":
       "the far-end computed-dispatch primitive: runs a resolved rst-0x28 jump-table target's installed " +
       "idiomatic override (m.overrides.get(target)(m)) and refuses an out-of-whitelist selector by name. " +
-      "Direct-called as JS by four ROUTINES-wired dispatcher siblings -- dispatchInlineJumpTable (0x0028), " +
+      "Direct-called as JS by three ROUTINES-wired dispatcher siblings -- " +
       "dispatchInGameSubstate (0x06fe), dispatchBoardClearedInterlude (0x1615), dispatchRivetBoardInterludeStep " +
       "(0x1644). Its own addr 0x00ca is never dispatched: absent from ROUTINES and every jump/rst table (0x00ca " +
       "appears only as a table-base data pointer and a return-address push in the frozen translated loc_00b5 " +
@@ -345,12 +345,6 @@ export const UNWIRED = {
       "handler. In ROM reached only by mainLoop's internal jr, never a call. Direct-called as JS by sibling " +
       "mainLoop.js (the JS override for 0x02bd, which boot delegates to). addr 0x02e3 never dispatched -- absent " +
       "from ROUTINES and loc_00ca DISPATCH_TARGETS; the task ring carries opcodes, not this ROM address. Not oracle-served.",
-    "loc_0400.js":
-      "a colour-cycle driver with an idiomatic twin that is NEVER invoked in the live game: 0 idiomatic sibling " +
-      "imports, and 0x0400 is never a dispatch target (absent from DISPATCH_TARGETS, ROUTINES, every task-ring/rst " +
-      "table; CREDIT_DISPLAY_TASK=0x0400 is a packed task-word opcode, not a ROM jump). In-game the ROM at 0x0400 " +
-      "runs only as the straight-line tail of loc_03fb. Positive control: equivalence-0400.test.js hooks a Machine " +
-      "override at 0x0400 over a 1300-frame coin+start run and asserts count==0 (fails if ever dispatched). Unreached; not oracle-served.",
     "loc_202f.js":
       "low-X arm of the rolling-barrel fall setup: stamps the leftward per-frame 16-bit step into the motion record " +
       "and tail-calls loc_2038. Direct-called as JS by sibling advanceRollingBarrel.js. addr 0x202f never dispatched " +

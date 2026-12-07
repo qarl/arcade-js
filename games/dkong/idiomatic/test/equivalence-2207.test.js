@@ -12,14 +12,12 @@
  * 2, FRAME swept (record parity) and the state byte swept 0..3, identically on both sides.
  *
  * STACK / net return. The oracle models the whole thing with `push16`/`m.call`/`ret`; the
- * idiomatic routine models the JS call stack + one genuine push (the record base for the
- * still-oracle-shaped hold50mObjectParked's `pop hl`). On EVERY path the oracle nets exactly ONE
+ * idiomatic routine carries control flow on the JS call stack and pushes nothing: every arm
+ * takes the record base as a parameter. On EVERY path the oracle nets exactly ONE
  * caller-return pop:
  *   - gate CLOSED: the `rst 0x30` skip (sub_0030's `pop hl; ret`) pops the caller-return.
  *   - gate OPEN, any state: the dispatched arm pops the pushed record base and then `ret`s
- *     to the caller. hold50mObjectParked pops the base this routine pushes; the other three arms take
- *     the base as a parameter, so this routine pushes nothing for them, yet the oracle's
- *     own `push hl` for them lands in dead STACK_SCRATCH.
+ *     to the caller; the oracle's `push hl` of the base lands in dead STACK_SCRATCH.
  * So runCandidate ALWAYS supplies one m.ret() to line pc + SP up with the oracle; the
  * oracle's push/ret churn all lands in the dead STACK_SCRATCH [0x6be0,0x6c00), excluded.
  *
@@ -38,7 +36,7 @@
  *      (b) dropped board gate -> runs the body on 25m -> object RAM diverges.
  *      (c) inverted record parity -> dispatches on the WRONG record -> diverges.
  *      (d) wrong state routing (always arm 0) -> wrong arm for state 3 -> diverges.
- *      (e) wrong record-base push -> hold50mObjectParked pops the wrong base -> writes the wrong record.
+ *      (e) wrong record base -> hold50mObjectParked is handed the sibling base -> writes the wrong record.
  *
  * Run: node --test games/dkong/idiomatic/test/equivalence-2207.test.js
  */
@@ -125,7 +123,7 @@ function runOracle(entry) {
  * Run a candidate on a fresh clone. On every path the routine nets exactly one caller-return
  * (the gate skip, or the dispatched arm's `ret`), so the harness does ONE m.ret() to supply
  * that pop and line pc + SP up with the oracle — the idiomatic routine otherwise carries
- * control flow on the JS call stack, touching pc/SP only through hold50mObjectParked's live-in pop.
+ * control flow on the JS call stack and never touches pc/SP itself.
  */
 function runCandidate(entry, fn) {
   const c = entry.clone();
@@ -200,7 +198,7 @@ function correctBody(m) {
   const recordBase = selectedBase(mem.read8(FRAME));
   const state = mem.read8(recordBase);
   switch (state) {
-    case 0: m.push16(recordBase); return hold50mObjectParked(m);
+    case 0: m.push16(recordBase); return hold50mObjectParked(m, m.pop16());
     case 1: return slide50mObjectDown(m, recordBase);
     case 2: return advance50mObjectStateOnRandomGate(m, recordBase);
     case 3: return raise50mObjectAndPark(m, recordBase);
@@ -231,7 +229,7 @@ function brokenInvertedParity(m) {
   const recordBase = selectedBase(mem.read8(FRAME) ^ 1); // BUG: inverted parity
   const state = mem.read8(recordBase);
   switch (state) {
-    case 0: m.push16(recordBase); return hold50mObjectParked(m);
+    case 0: m.push16(recordBase); return hold50mObjectParked(m, m.pop16());
     case 1: return slide50mObjectDown(m, recordBase);
     case 2: return advance50mObjectStateOnRandomGate(m, recordBase);
     case 3: return raise50mObjectAndPark(m, recordBase);
@@ -246,7 +244,7 @@ function brokenAlwaysArm0(m) {
   if (!boardBitGate(m)) return;
   const recordBase = selectedBase(mem.read8(FRAME));
   m.push16(recordBase);
-  return hold50mObjectParked(m); // BUG: ignore the state byte
+  return hold50mObjectParked(m, m.pop16()); // BUG: ignore the state byte
 }
 
 /** (e) wrong record-base push — hold50mObjectParked pops the wrong base and writes the wrong record. */
@@ -258,7 +256,7 @@ function brokenWrongBasePush(m) {
   const state = mem.read8(recordBase);
   if (state === 0) {
     m.push16(recordBase === BASES[0] ? BASES[1] : BASES[0]); // BUG: push the sibling record
-    return hold50mObjectParked(m);
+    return hold50mObjectParked(m, m.pop16());
   }
   return correctBody(m);
 }

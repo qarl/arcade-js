@@ -10,8 +10,9 @@
  * and a valid record base + caller stack are laid over each; crafted entries then drive
  * every arm directly.
  *
- * STACK MODEL. The record base arrives on the Z80 stack (dispatch50mObjectState pushes it) and this arm
- * pops it — a genuine oracle boundary, kept as a stack pop. The oracle then brackets its
+ * STACK MODEL. In the oracle the record base arrives on the Z80 stack (the frozen caller pushes it)
+ * and this arm pops it; the rewrite takes it as a parameter, which the harness pops for it
+ * (popBaseThenRun). The oracle then brackets its
  * hit-test call with a pushed return that either the hit (0x2243's `ret`) or the miss
  * (0x2257's `pop hl`/`ret`) pops, and finishes with its own `ret`; on EVERY path it nets
  * exactly one caller-return pop, so the idiomatic routine (a plain JS return + a direct
@@ -99,10 +100,13 @@ function runOracle(entry) {
   return c;
 }
 
+/** The oracle pops the record base its frozen caller pushed; the rewrite takes it as a param. */
+const popBaseThenRun = (m) => hold50mObjectParked(m, m.pop16());
+
 /**
  * Run a candidate on a fresh clone, then model its single net caller-return with one
  * m.ret() so pc + SP line up with the oracle (the idiomatic routine replaces the Z80
- * stack with the JS call stack, so it does not touch pc/SP itself beyond the live-in pop).
+ * stack with the JS call stack, so it does not touch pc/SP itself).
  */
 function runCandidate(entry, fn) {
   const c = entry.clone();
@@ -198,7 +202,7 @@ test("EQUAL (crafted): every timer/hit arm matches the oracle over both record b
 
     for (const c of cases) {
       const entry = craft(base, { recordBase, ...c });
-      const diffs = contractDiffs(entry, hold50mObjectParked);
+      const diffs = contractDiffs(entry, popBaseThenRun);
       assert.equal(diffs.length, 0, `${c.name} @${hx(recordBase)}: ${diffs.join("; ")}`);
 
       // Non-vacuity: confirm the ORACLE actually took the arm this case intends.
@@ -248,7 +252,7 @@ test("REALISM (captured): hold50mObjectParked == oracle on real states from disp
     ];
     for (const v of variants) {
       const entry = craft(cap, v);
-      const diffs = contractDiffs(entry, hold50mObjectParked);
+      const diffs = contractDiffs(entry, popBaseThenRun);
       assert.equal(diffs.length, 0, `real state: ${diffs.join("; ")}`);
       // Classify for reporting (did the oracle stamp the flag?).
       if (runOracle(entry).mem.read8(FLAG) !== FLAG_INIT) sawHit++; else sawMiss++;

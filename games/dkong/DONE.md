@@ -120,3 +120,12 @@ reachability proof.
 Open, not decided in this correction: the `idiomatic_gate` exemption for register writes after `return` was
 found too loose (it passes input seats before a call); dkong's count under the tightened rule is measured and
 with Jimmy-prime for decision.
+
+## Correction — 2026-12-07
+
+`loc_0400.js` and `dispatchInlineJumpTable.js`, with their tests `equivalence-0400.test.js` and
+`equivalence-0028.test.js`, were deleted when dkong enrolled in the `idiomatic_gate` closure check;
+ROM 0x0028, 0x0400 and 0x1f8d are recorded as `dead` in `tools/idiomatic-boundaries.txt`. The
+`loc_0400` never-dispatched control cited in §3(d) and Residual 2 no longer exists; the current
+evidence that no translated routine runs is `node tools/translated_live_probe.mjs --game dkong`
+(play tape, and `--attract`).

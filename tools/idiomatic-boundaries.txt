@@ -3,7 +3,7 @@
 #   dead     — nothing live calls it (its callers were dissolved); not lifted, just accounted for.
 #   boundary — a genuine oracle boundary intentionally left as translated ROM.
 # Every line is a reviewed decision. A routine NOT here and NOT overridden counts as unlifted cruft.
-# Only closure-enrolled games (idiomatic_gate.CLOSURE_GAMES) are checked; frogger, pooyan, and invaders.
+# Only closure-enrolled games (idiomatic_gate.CLOSURE_GAMES) are checked.
 frogger 0x14dd dead  # inlined into moveLaneObjectsAndCarryFrog (0x14b7 cluster dissolution); no external callees
 frogger 0x14ee dead  # inlined into moveLaneObjectsAndCarryFrog (0x14b7 cluster dissolution); no external callees
 frogger 0x14ff dead  # inlined into moveLaneObjectsAndCarryFrog (0x14b7 cluster dissolution); no external callees
@@ -132,3 +132,17 @@ timeplt 0x4b07 dead  # no entry point: no call, jp, jr or djnz targets it, its o
 timeplt 0x5277 dead  # no entry point: no call, jp, jr or djnz targets it, no 77 52 word exists, and 0x5276 is `ret`; the live entry of this region is 0x5286
 timeplt 0x53d4 dead  # data table (`ld hl,0x53d4` at 0x536A); entered as code only by `call nz,0x53d4` at 0x5283, inside the unreached 0x5277, whose sum of ROM 0x27DE-0x28DD is 0xC5 so the call is never taken
 timeplt 0x59d7 dead  # velocity data table; entered as code only by `jp nz,0x59d7` at 0x589E when the image checksum misses 0xAF, which clearScreenRamAndVerifyImageThenColdInit replaces with a raise
+dkong 0x0028 dead  # rst-28 trampoline: entered only from frozen code (no translated routine runs live); every idiomatic dispatcher calls loc_00ca directly
+dkong 0x00ca dead  # only translated caller is loc_0028 (dead); idiomatic loc_00ca.js is direct-called by the three dispatchers
+dkong 0x02e3 dead  # only translated caller loc_02bd is overridden (mainLoop.js); idiomatic loc_02e3.js is direct-called from it
+dkong 0x0400 dead  # no call or table entry targets it (CREDIT_DISPLAY_TASK=0x0400 is a task word); runs only as the fall-through tail of loc_03fb, overridden by slide50mSpriteRowAndServiceColorCycle
+dkong 0x1f8d dead  # shared loop-advance entry; translated callers loc_1f72/loc_1f83/loc_21ba are all overridden (barrel loop runs as JS)
+dkong 0x202f dead  # only translated caller loc_1ff6 is overridden; idiomatic loc_202f.js is direct-called by advanceRollingBarrel
+dkong 0x2038 dead  # translated callers loc_1ff6/loc_202f are overridden or dead; idiomatic loc_2038.js is direct-called
+dkong 0x2079 dead  # only translated caller loc_2053 is overridden; idiomatic loc_2079.js is direct-called from it
+dkong 0x2083 dead  # only translated caller loc_2053 is overridden; idiomatic loc_2083.js is direct-called from it
+dkong 0x20a2 dead  # only translated caller loc_2083 is dead; idiomatic loc_20a2.js is direct-called from loc_2083.js
+dkong 0x20b5 dead  # only translated caller loc_20a2 is dead; idiomatic loc_20b5.js is direct-called from loc_20a2.js
+dkong 0x20c3 dead  # translated callers loc_2083/loc_20a2/loc_20b5/loc_20e1 are all dead; idiomatic loc_20c3.js is direct-called
+dkong 0x20e1 dead  # only translated caller loc_20b5 is dead; idiomatic loc_20e1.js is direct-called from loc_20b5.js
+dkong 0x29af dead  # only translated caller loc_2b1c is overridden; idiomatic loc_29af.js is direct-called from it

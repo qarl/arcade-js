@@ -56,14 +56,13 @@ export function resolveDispatchTarget(target, site = "the NMI game-state table")
   );
 }
 
-export function loc_00ca(m, target, site = "the NMI game-state table", bracketed = false) {
+export function loc_00ca(m, target, site = "the NMI game-state table") {
   // A dispatch target runs through its installed override. Every shipped config installs one for all
   // 67 targets, so this is the only path a valid target takes; the gate asserts that coverage.
-  // A JS caller opened no call bracket, so it runs the bare body; only the rst-0x28 trampoline,
-  // entered from frozen code that pushed its continuation, takes the bracket-closing form.
+  // A JS caller opened no call bracket, so it runs the bare body.
   if (m.overrides && m.overrides.has(target)) {
     const handler = m.overrides.get(target);
-    return (bracketed ? handler : (handler.unbracketed ?? handler))(m);
+    return (handler.unbracketed ?? handler)(m);
   }
 
   // No override: refuse an out-of-table selector by name; a table target reaching here is a missing

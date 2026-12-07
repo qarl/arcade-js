@@ -1500,7 +1500,6 @@ export const ROUTINES = {
   0x0010: { name: "marioActiveGuard", role: "caller-skip guard: proceed only while Mario is alive", cert: "seen" },
   0x0018: { name: "tickSubstateTimer", role: "tick the sub-state countdown, report expiry", cert: "seen" },
   0x0020: { name: "tickSubstatePrescaler", role: "tick the low half of the sub-state timer; on its underflow chain into the high half", cert: "seen" },
-  0x0028: { name: "dispatchInlineJumpTable", role: "the `rst 0x28` inline-jump-table trampoline", cert: "seen" },
   0x0030: { name: "boardBitGate", role: "the `rst 0x30` vector: a per-board skip gate", cert: "seen" },
   0x0038: { name: "addToSpriteObjectColumn", role: "the `rst 0x38` vector: add the delta C into one field across all ten sprite-object records", cert: "seen" },
   0x003d: { name: "addStrided", role: "add the 8-bit constant C to each of B bytes at HL, stride DE", cert: "seen" },

@@ -3,7 +3,7 @@
  * dispatch50mObjectState — 50m board-object state machine: gated to the 50m board, pick one of two
  * 8-byte object records by frame parity, then dispatch on the record's state byte (0..3) to that
  * state's arm. State 0 parks at the top, 1 slides down, 2 dwells at the bottom, 3 raises back up.
- * The parked arm takes its record base off the stack; the other three take it as an argument.
+ * Each arm takes the record base as an argument.
  *
  * LIVE-OUT: memory-only, all written by the dispatched arm.
  */
