@@ -21,7 +21,10 @@ That falsifiable translation is the foundation. What's built on top of it is the
 
 A translation that matches MAME is still machine code wearing a JavaScript costume — correct, and nearly
 as opaque as the bytes it came from. So every routine is **decompiled again**, into idiomatic
-JavaScript with **English names and comments that explain what the code is for**.
+JavaScript with **English names and comments that explain what the code is for**. Not every
+routine has one yet: where no name can be justified from what the code does, it keeps its address
+(`loc_<addr>`), because a wrong name is worse than none. Frogger and The Pit have none left; the other
+games still have some.
 
 Here is one routine from The Pit. This is what the machine contains — disassembled from
 `games/thepit/rom/maincpu.bin`, unannotated, because the ROM holds no names, no comments and no
