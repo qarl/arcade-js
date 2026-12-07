@@ -18,7 +18,7 @@ export function setupBoardMode90(m) {
   // This door's board mode: 0x90 (siblings pick 0x00 and 0xC0). It selects the board variant later code reads, and is reused below as the screen-wide fill colour.
   mem8[BOARD_MODE] = 0x90;
 
-  // Rebuild the screen for the new board; the sprite/attribute clear carries this routine's single return to its caller.
+  // Rebuild the screen for the new board.
   clearSpriteAndAttributeRam(m); // blank the sprites + per-column scroll
   fillVideoRam(m); // repaint every tilemap cell to the background tile
   fillColorRam(m); // flat-fill colour RAM with the board-mode byte (0x90)

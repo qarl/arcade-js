@@ -58,3 +58,14 @@ disassembly present and complete. **thepit is DONE.**
 
 *Auditor: opus-r40-thepit-auditor-1. Method over recollection; every line above is a command re-run at HEAD,
 not a trusted prior claim.*
+
+## Correction — 2026-12-07
+
+The idiomatic guest SP was not inert. Five modules (`clearSpriteAndAttributeRam`, `paintScreen`,
+`showBonusScreen`, `steerDemoPlayer`, `runHighScoreInitialsEntry`) returned through `m.ret()`, which
+pops two bytes the idiomatic layer never pushed. Each call that reached one moved SP up by 2 from its
+power-on value. The pops only read ROM below the stack window, so no RAM changed and the whole-game
+state diffs stayed green. When thepit enrolled in the `idiomatic_gate` closure check, those returns
+became plain JS returns, and the equivalence tests that compare SP now model the oracle's `ret` in the
+harness. The whole-game tests (`idiomatic.test.js`, `tape.test.js`, `transition.test.js`) now also
+assert that SP ends where it started. With one `m.ret()` restored, all three go red.

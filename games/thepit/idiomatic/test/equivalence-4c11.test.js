@@ -1,40 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
- * Equivalence test for clearSpriteAndAttributeRam / loc_4c11 (ROM 0x4c11) — zeroes
- * the low half of the display's 0x9800 block (128 bytes at 0x9800-0x987F: the
- * attribute/column-scroll RAM, the eight sprite slots, and the spare bytes above).
+ * Equivalence test for clearSpriteAndAttributeRam (ROM 0x4c11): zero the 128 bytes at
+ * 0x9800-0x987F (attribute/column-scroll RAM, the eight sprite slots, spare). It reads nothing,
+ * so the live-out is the cleared block plus the return; the gate compares RAM + pc + SP and drops
+ * the value registers (each caller reloads them).
  *
- * The routine takes no inputs and reads no memory: it always writes the SAME 128
- * zeroed bytes. So its declared live-out is memory-only — the cleared block — plus
- * the return to the caller; the counter/pointer the oracle leaves behind are dead
- * (each caller's next act is another setup call, which reloads them before use). The
- * gate therefore compares RAM + pc + SP and drops the value registers, exactly as the
- * memory-only signature declares.
+ * At the real dispatch the block is already zero, so the teeth come from a DIRTIED entry
+ * (garbage pre-filled on both sides), where a clear that misses a byte leaves garbage.
  *
- * A no-input clear has a subtlety with teeth: at the real board-setup dispatch the
- * block is ALREADY all-zero, so an incomplete clear is unobservable there. The teeth
- * come from a DIRTIED entry — the block pre-filled with distinct garbage on both sides
- * — where a clear that misses a byte leaves garbage the oracle would have zeroed.
- *
- *   0. IDENTITY — run the unit gate with both arms = the ORACLE; EQUAL proves the
- *      harness wiring (construct-with-override -> host run -> capture -> clone -> diff)
- *      works on The Pit at all.
- *   1. EQUAL (real dispatch, full contract) — hook 0x4c11 in a real attract run, and
- *      for each capture run the oracle on one clone and the idiomatic routine on
- *      another, confirming identical RAM + pc + SP. Proves the routine touches ONLY the
- *      128 bytes (no stray write) on the real surrounding state — the memory-only
- *      signature is honest.
- *   2. EQUAL (dirtied entry) — pre-fill the block with distinct garbage on the captured
- *      entry, then confirm oracle and idiomatic agree over RAM + pc + SP AND that the
- *      block really is zeroed. This is what proves it CLEARS, not merely re-reads zeros.
- *   3. TEETH — a short-count twin (leaves the block's last byte) MUST be caught on the
- *      dirtied entry (and is correctly invisible on the already-zero real entry,
- *      confirming the dirtied entry is the check that carries teeth).
- *
- * Both the idiomatic routine and the oracle model the return internally, so
- * contractDiffs runs each and compares — no external ret is added.
- *
- * Run: node --test games/thepit/idiomatic/test/equivalence-4c11.test.js
+ *   0. IDENTITY — both arms the oracle: the harness wiring works on The Pit.
+ *   1. EQUAL (real dispatch) — oracle vs idiomatic agree on RAM + pc + SP: no stray write.
+ *   2. EQUAL (dirtied entry) — they agree and the block really is zeroed.
+ *   3. TEETH — a short-count twin is caught on the dirtied entry (and invisible on the real one).
  */
 
 import nodeTest from "node:test";
@@ -100,13 +77,14 @@ function blockZero(m) {
 /**
  * Compare a candidate against the oracle over the memory-equivalence contract for one
  * entry: RAM + pc + SP (value registers are the declared-dead live-out and excluded).
- * Both arms model their own return, so neither needs an external ret here.
+ * The oracle executes its own ret; the candidate JS-returns, so the harness models that ret.
  */
 function contractDiffs(entry, fn) {
   const o = entry.clone();
   oracle(o);
   const c = entry.clone();
   fn(c);
+  c.ret();
 
   const diffs = [];
   const ram = firstRamDiff(o, c);
@@ -120,7 +98,6 @@ function contractDiffs(entry, fn) {
 function brokenClear(m) {
   const { mem } = m;
   for (let i = 0; i < BLOCK_LEN - 1; i++) mem.write8(BLOCK_BASE + i, 0); // BUG: misses 0x987f
-  return m.ret();
 }
 
 // -- 0. IDENTITY --------------------------------------------------------------

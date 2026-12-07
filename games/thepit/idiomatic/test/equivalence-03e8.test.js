@@ -8,10 +8,8 @@
  * whole-RAM + exit pc + SP byte-identity. That broke when the two painters this routine
  * reaches — drawCreditsDisplay (panel repaint) and cyclePanelColumnColour (column recolour) — were dissolved: their
  * inner layout/colour helpers (rowColToTileOffset, deriveTileWriteCursors, fillColourColumn)
- * are now DIRECT JS calls with no Z80 stack frame. steerDemoPlayer itself is UNCHANGED
- * — its two housekeeping arms still `push16` a Z80 return address and then call the painter —
- * but those push16 brackets are now unbalanced (no callee `ret` unwinds them), and the direct
- * JS helpers push no nested return addresses. Two by-construction divergences result, both
+ * are now DIRECT JS calls with no Z80 stack frame, and steerDemoPlayer itself no longer touches
+ * the Z80 stack. Two by-construction divergences result, both
  * proven dead, both excluded here:
  *
  *   - A dead STACK-SCRATCH window [entrySP-4, entrySP). Measured across every real captured
@@ -20,16 +18,11 @@
  *     (0x83f9..0x83fc for the captured entrySP 0x83fd): return-address bytes the oracle's
  *     nested CALLs park below SP that the stack-free direct JS helpers never write. This is
  *     the same [SP-4, SP) dead scratch the sibling dissolve equivalence-4c5f.test.js excludes.
- *   - The exit pc + SP. They match the oracle EXACTLY on the classify path (no bracket arm),
- *     and diverge only in the two bracket arms, where the routine's own final `ret` pops a
- *     bracket instead of the real return address. They are DEAD: the ONLY caller of 0x03e8 is
- *     the main loop loc_0348, which re-seats `ld sp,0x83ff` (regs.sp = 0x83ff) at the top of
- *     EVERY pass and never reads the leftover pc/registers as data — the leftover SP/pc is
- *     discarded before anything consumes it. (0x03e8 is not even wired live yet — the manifest
- *     still dispatches it to the oracle.) So pc + SP are EXCLUDED, NOT re-aligned with a
- *     modelled ret: unlike the tail-call siblings (4894/4c5f), steerDemoPlayer does its
- *     OWN final ret, so there is no tail return to model and the bracket-arm pc/SP cannot be
- *     lined up anyway. RAM-only, like equivalence-3968.test.js, plus the [SP-4,SP) exclusion.
+ *   - The exit pc + SP. The oracle ends in a Z80 `ret`; steerDemoPlayer returns in plain JS
+ *     and never touches SP or pc, so they do not line up with the oracle. They are DEAD: the
+ *     ONLY caller of 0x03e8 is the main loop loc_0348, which re-seats `ld sp,0x83ff` at the top
+ *     of EVERY pass and never reads the leftover pc/registers as data. So pc + SP are EXCLUDED.
+ *     RAM-only, like equivalence-3968.test.js, plus the [SP-4,SP) exclusion.
  *
  * Net: the honest live-out is MEMORY-ONLY (the steer direction, band hint, timer, and the panel/colour
  * cells the painters write) and the gate compares the observable RAM dump byte-for-byte

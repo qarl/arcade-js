@@ -22,12 +22,11 @@
  * ONE WRINKLE — the oracle runs its three setup steps as real subroutine calls, pushing
  * a return address onto the stack for each; The Pit's stack is real diffed work RAM
  * (0x83ff down). Those pushes leave two dead bytes just below the entry stack pointer
- * that the idiomatic composition does not reproduce (it makes its single net return
- * through the sprite/attribute-clear step and never parks an intermediate return there).
- * They are classic dead stack scratch — overwritten by the caller's next push before
+ * that the idiomatic composition does not reproduce (it never parks an intermediate return
+ * there). They are classic dead stack scratch — overwritten by the caller's next push before
  * anything reads them — so the RAM diff excludes exactly that [SP-2, SP) window and
- * compares everything else byte-for-byte. Both the oracle (via its closing tail-jump)
- * and the idiomatic routine model their own return, so no external ret is added.
+ * compares everything else byte-for-byte. The oracle rets via its closing tail-jump; the
+ * idiomatic routine JS-returns, so contractDiffs models that ret on the candidate.
  *
  * Five checks:
  *   0. HARNESS — capture a real blankScreen sibling entry and confirm the oracle run of
@@ -118,8 +117,8 @@ function ramDiffOutsideStack(a, b, entrySP) {
 /**
  * Compare a candidate against the oracle over the memory-equivalence contract for one
  * entry: RAM (outside the stack scratch) + pc + SP. Value registers are the declared-
- * dead live-out and excluded. Both arms model their own return, so no external ret is
- * added. Returns { diffs, ram } (diffs empty == EQUAL).
+ * dead live-out and excluded. The oracle executes its own ret; the candidate JS-returns, so the
+ * harness models that ret. Returns { diffs, ram } (diffs empty == EQUAL).
  */
 function contractDiffs(entry, fn) {
   const sp = entry.regs.sp;
@@ -127,6 +126,7 @@ function contractDiffs(entry, fn) {
   oracle(o);
   const c = entry.clone();
   fn(c);
+  c.ret();
 
   const diffs = [];
   const ram = ramDiffOutsideStack(o, c, sp);

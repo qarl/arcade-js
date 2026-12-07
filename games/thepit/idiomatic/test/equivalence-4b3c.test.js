@@ -1,32 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
- * Memory-equivalence gate for setupBoardModeC0 (ROM 0x4b3c) — the 0xC0 board-mode door.
+ * Memory-equivalence gate for setupBoardModeC0 (ROM 0x4b3c), the 0xC0 board-mode door: it stows
+ * 0xC0 in BOARD_MODE and runs the shared setup body (clear sprite/attribute RAM, repaint the
+ * tilemap, flat-fill colour RAM with that byte, wipe a work block). Gated on RAM + SP + pc against
+ * the frozen oracle, not the register file (the shared body reloads what it needs).
  *
- * setupBoardModeC0 stows the board-mode / entry-select byte 0xC0 (into BOARD_MODE) and tail-
- * hands to the still-oracle shared setup body at 0x4b46, which clears sprite/attribute
- * RAM, repaints the tilemap, flat-fills colour RAM with that byte, and wipes a work
- * block. The idiomatic rewrite passes the byte the register way (a genuine oracle
- * boundary) and returns the same tail call, so it is gated by MEMORY-equivalence
- * against the frozen oracle: RAM byte-identical, and SP + pc landing at the same place
- * (both go through the same 0x4b46 body's return). It is NOT gated on the full register
- * file — the oracle's residual byte/flags are dead (the shared body reloads what it
- * needs); the whole-machine/pixel gate backstops that.
- *
- *   1. EQUAL (real dispatch) — boot the machine, hook 0x4b3c, and clone it at its
- *      single real dispatch (it fires once during the cold-boot init). Run the ORACLE
- *      on one clone and the idiomatic setupBoardModeC0 on another, and prove RAM is byte-
- *      identical and SP/pc match. The routine is straight-line (set the byte, tail-hand
- *      to the shared body), so that one entry covers the whole control path.
- *
- *   2. NON-VACUOUS — the same run proves EQUAL is not passing on a no-op: the setup
- *      actually changes memory versus the captured entry (BOARD_MODE goes 0x00 -> 0xC0
- *      and the colour RAM it flat-fills changes too).
- *
- *   3. TEETH — a twin that stows the WRONG board-mode byte (0x00 instead of 0xC0) MUST
- *      be caught, at BOARD_MODE and in the colour RAM that byte flat-fills. A gate a
- *      wrong-selector bug slips through is worthless.
- *
- * Run: node --test games/thepit/idiomatic/test/equivalence-4b3c.test.js
+ *   1. EQUAL — clone at the single real dispatch (cold-boot init); oracle vs idiomatic agree on
+ *      RAM, SP and pc. The routine is straight-line, so one entry covers it.
+ *   2. NON-VACUOUS — the setup changes memory (BOARD_MODE 0x00 -> 0xC0, colour RAM).
+ *   3. TEETH — a twin stowing the wrong byte (0x00) is caught at BOARD_MODE and in colour RAM.
  */
 
 import nodeTest from "node:test";
@@ -87,6 +69,7 @@ function replay(entry, candidate) {
   const b = entry.clone(); // candidate
   oracle(a);
   candidate(b);
+  b.ret(); // the oracle executes its own ret; the candidate JS-returns, so the harness models it
   return { a, b, bad: ramDiff(a, b) };
 }
 
@@ -102,8 +85,8 @@ test("EQUAL: idiomatic setupBoardModeC0 == oracle on the real dispatch (RAM + SP
     null,
     bad && `game-visible RAM diff at ${hx(bad.addr)} (oracle=${bad.a} idiomatic=${bad.b})`,
   );
-  // Tail hand-off through the shared 0x4b46 body: both sides pop the same caller
-  // return, so SP/pc land identically (this is what makes the tail modelling faithful).
+  // Both sides return to the same caller (the harness models the candidate's ret), so SP/pc
+  // land identically.
   assert.equal(b.regs.sp, a.regs.sp, "SP must match the oracle after the tail return");
   assert.equal(b.pc, a.pc, "pc must match the oracle after the tail return");
 

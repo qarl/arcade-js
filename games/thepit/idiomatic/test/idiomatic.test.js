@@ -48,6 +48,7 @@ test("the whole idiomatic game reproduces the translated oracle (all routines li
   // Idiomatic run (all routines live) via the watchdog-kick go-live engine.
   const mi = await Machine.create(ROM, { overrides });
   const powerOn = Buffer.from(mi.dumpState());
+  const sp0 = mi.regs.sp;
   const idi = [];
   const ri = runIdiomaticGame(mi, { nmiReturnPC, maxFrames: FRAMES, onFrame: (m) => idi.push(Buffer.from(m.dumpState())) });
   assert.equal(ri.stopError, null, `idiomatic run errored: ${ri.stop}`);
@@ -76,10 +77,11 @@ test("the whole idiomatic game reproduces the translated oracle (all routines li
     }
   }
 
-  // The idiomatic SP is inert, so the stack window must keep its power-on bytes on every sample.
+  // The idiomatic SP is inert: it never moves, and the stack window keeps its power-on bytes on every sample.
   const [lo, hi] = stateExclude.stack;
   const w = firstStackWindowWrite(idi, powerOn, (o) => probe.stateOffsetToAddr(o), { lo, hi });
   assert.equal(w, null, w && `frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)} (${w.was} -> ${w.now})`);
+  assert.equal(mi.regs.sp, sp0, `guest SP moved 0x${sp0.toString(16)} -> 0x${mi.regs.sp.toString(16)} (a leaked guest ret)`);
 
   // And it actually reaches the attract demo (boot -> setup -> demo all idiomatic).
   assert.equal(mi.mem.read8(GAME_STATE), 4, "idiomatic game did not reach the attract demo (GAME_STATE 4)");

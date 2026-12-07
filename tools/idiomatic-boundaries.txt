@@ -136,7 +136,7 @@ dkong 0x0028 dead  # rst-28 trampoline: entered only from frozen code (no transl
 dkong 0x00ca dead  # only translated caller is loc_0028 (dead); idiomatic loc_00ca.js is direct-called by the three dispatchers
 dkong 0x02e3 dead  # only translated caller loc_02bd is overridden (mainLoop.js); idiomatic loc_02e3.js is direct-called from it
 dkong 0x0400 dead  # no call or table entry targets it (CREDIT_DISPLAY_TASK=0x0400 is a task word); runs only as the fall-through tail of loc_03fb, overridden by slide50mSpriteRowAndServiceColorCycle
-dkong 0x1f8d dead  # shared loop-advance entry; translated callers loc_1f72/loc_1f83/loc_21ba are all overridden (barrel loop runs as JS)
+dkong 0x1f8d dead  # shared loop-advance entry; translated callers loc_1f83/loc_21ba are overridden (barrel loop runs as JS)
 dkong 0x202f dead  # only translated caller loc_1ff6 is overridden; idiomatic loc_202f.js is direct-called by advanceRollingBarrel
 dkong 0x2038 dead  # translated callers loc_1ff6/loc_202f are overridden or dead; idiomatic loc_2038.js is direct-called
 dkong 0x2079 dead  # only translated caller loc_2053 is overridden; idiomatic loc_2079.js is direct-called from it
@@ -184,3 +184,19 @@ galaxian 0x2005 dead  # clear loop interior of enterMainLoop (loc_2000, overridd
 galaxian 0x200a dead  # dispatch loop interior; only caller loc_2005 is dead
 galaxian 0x202c dead  # pointer-store-and-dispatch tail of decodeDisplayListSlotAndDispatch (loc_2019, overridden); no other caller
 galaxian 0x258c dead  # block-writer bottom-pair tail; translated callers loc_2593 (jr) and loc_2585 (pushes 0x258c as its return), both overridden and calling stampTilePair directly
+thepit 0x00a5 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x00cc dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x00e1 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x00ee dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x00fe dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0110 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0121 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0139 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0142 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0150 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0161 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0168 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0179 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x0180 dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x019c dead  # sub-block of the vblank NMI handler, called only within translated loc_0066.js; 0x0066 is overridden by serviceVblankNmi
+thepit 0x02e1 dead  # intro-hold loop head inside loc_02ca (return address of its call 0x483a, and its own jr nz target); loc_02ca is overridden by setUpRoundAndHoldIntro, which runs the loop in JS

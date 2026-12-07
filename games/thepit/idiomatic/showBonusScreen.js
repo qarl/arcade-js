@@ -106,11 +106,9 @@ export function* showBonusScreen(m) {
     addScore(m, HOLD_SCORE); // +10 to the active player's score (dropped in attract/demo)
     cycleColumnColour(m, CYCLE_COLUMN);
 
-    yield* waitFrames(m, HOLD_FRAMES); // hold fifteen frames (returns through the stack)
+    yield* waitFrames(m, HOLD_FRAMES); // hold fifteen frames
 
     remaining = mem8[TIER_COUNTER] - 1;
     mem8[TIER_COUNTER] = remaining;
   } while (remaining !== 0);
-
-  return m.ret();
 }

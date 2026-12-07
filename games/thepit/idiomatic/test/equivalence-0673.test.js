@@ -1,54 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
- * Memory-equivalence gate for paintScreen (ROM 0x0673, The Pit) — the routine that
- * lays down a whole screen: it copies a ROM tile image into the tilemap the display
- * reads (one of two images, picked by the low bit of the display-mode byte 0x8028) and
- * a ROM colour image into the colour map, stamps the two fixed edge columns and the
- * score HUD over them, then arms the cell-animation counter (0x805c) to 1.
+ * Memory-equivalence gate for paintScreen (ROM 0x0673): copy one of two ROM tile images (picked
+ * by the low bit of the display-mode byte 0x8028) into the tilemap and a ROM colour image into the
+ * colour map, stamp the edge columns and score HUD, then arm the animation counter 0x805c to 1.
+ * The contract is observable RAM (tilemap 0x9000..0x93ff, colour map 0x8800..0x8bff, edges, HUD,
+ * 0x805c); pc, SP and the value registers are the declared-dead live-out and excluded.
  *
- * THE CONTRACT — OBSERVABLE RAM. The routine's only observable output is memory: the
- * painted tilemap (0x9000..0x93ff), the colour map (0x8800..0x8bff), the edge columns
- * and HUD its callees paint, and the animation counter left at 1. pc, SP and the value
- * registers are the declared-dead live-out and are EXCLUDED — the idiomatic layer drops
- * the Z80 register/step trace, and this contract must survive a callee later dissolving.
- * (Here the balanced work stack happens to leave pc and SP identical to the oracle, but
- * the gate does not lean on that.)
+ * The two frame-waits busy-wait on the countdown 0x8009, which the per-frame interrupt ticks in the
+ * live game. The harness models that tick with one hook installed identically on both clones (each
+ * watchdog read decrements the countdown, floored at 0), so it can reveal a difference but never
+ * make one. The oracle threads its sub-calls through the stack (real diffed RAM near 0x83ff), so the
+ * diff excludes the dead scratch [entrySP - STACK_SCRATCH, entrySP), asserted to lie in the stack
+ * page, clear of every observable output.
  *
- * ONE WRINKLE — the two frame-waits. paintScreen pauses one frame before each copy via
- * waitFrames, which busy-waits on the per-frame countdown cell (0x8009) reaching 0.
- * Nothing in the code drives that countdown — in the live game the per-frame interrupt
- * ticks it down once a frame. Run in isolation on a clone (its frame machinery
- * neutralised, so no interrupt fires) those loops would never terminate. So the harness
- * models that once-per-frame tick with ONE hook installed IDENTICALLY on both clones:
- * reading the watchdog (which each frame-wait pass does exactly once) decrements the
- * countdown by one, floored at 0. Being the same hook on both sides, it can only ever
- * reveal a difference between oracle and idiomatic, never manufacture one.
- *
- * ONE MORE WRINKLE — dead stack scratch. The oracle threads its four sub-calls through
- * the Z80 stack (The Pit's stack is real diffed work RAM near 0x83ff); the stack-free
- * idiomatic callees leave different bytes in the handful of scratch cells just below the
- * entry stack pointer. Those cells are dead — overwritten by the next push or never read
- * — exactly the classic stack scratch. The RAM diff therefore excludes that small window
- * [entrySP - STACK_SCRATCH, entrySP) and compares everything else byte-for-byte. The
- * window is asserted to sit entirely in the stack page, far above every observable
- * output, so it can never hide a real difference (video/colour RAM and 0x805c all lie
- * outside it).
- *
- * Checks:
- *   1. HARNESS — the real boot dispatch is captured (0x0673 fires once from round setup
- *      0x031a) and the oracle run is deterministic outside the stack scratch; the entry
- *      is sanity-checked (display-mode bit set = tile image A; stack window is pure stack).
- *   2. EQUAL (captured, tile image A) — paintScreen == oracle outside the stack scratch;
- *      the tilemap and colour map are copied and the animation counter is armed to 1.
- *   3. EQUAL (crafted, tile image B) — clearing the display-mode bit forces the other ROM
- *      tile image; paintScreen == oracle there too, and it really paints image B.
- *   4. TEETH (wrong tile source) — a twin that ignores the mode bit and always paints
- *      image A is CAUGHT on the image-B arm, at the first cell the two images differ.
- *   5. TEETH (wrong colour) — a twin that corrupts a colour cell is CAUGHT in colour RAM.
- *   6. TEETH (wrong animation counter) — a twin that arms 0x805c to the wrong value is
- *      CAUGHT at 0x805c.
- *
- * Run: node --test games/thepit/idiomatic/test/equivalence-0673.test.js
+ *   1. HARNESS — the boot dispatch (from 0x031a) is captured and the oracle is deterministic.
+ *   2. EQUAL (captured, image A) and 3. EQUAL (crafted, image B) — paintScreen == oracle.
+ *   4-6. TEETH — wrong tile source (caught on image B), a corrupted colour cell, and a wrong
+ *      animation counter (caught at 0x805c).
  */
 
 import nodeTest from "node:test";

@@ -52,6 +52,7 @@ function tapeInput(fi, mode) {
 async function play(overrides, mode) {
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames = [];
   const t = { peakCredit: 0, startedAt: -1, minPX: 256, maxPX: -1 };
   const onFrame = (mm, fi) => {
@@ -68,15 +69,16 @@ async function play(overrides, mode) {
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: FRAMES, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: FRAMES, onFrame });
   assert.equal(r.stopError, null, `${mode} run errored: ${r.stop}`);
-  return { frames, powerOn, t };
+  return { frames, powerOn, sp: [sp0, m.regs.sp], t };
 }
 
-// The idiomatic SP is inert, so the stack window must keep its power-on bytes on every sample.
+// The idiomatic SP is inert: it never moves, and the stack window keeps its power-on bytes on every sample.
 function assertStackInert(run, label) {
   const [lo, hi] = stateExclude.stack;
   const probe = new Machine(ROM);
   const w = firstStackWindowWrite(run.frames, run.powerOn, (o) => probe.stateOffsetToAddr(o), { lo, hi });
   assert.equal(w, null, w && `${label} frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)} (${w.was} -> ${w.now})`);
+  assert.equal(run.sp[1], run.sp[0], `${label}: guest SP moved 0x${run.sp[0].toString(16)} -> 0x${run.sp[1].toString(16)} (a leaked guest ret)`);
 }
 
 // Byte-diff the used game-state region [0x8000, gameStateHi] minus the cycle-proxy cells.

@@ -143,7 +143,7 @@ export function* runHighScoreInitialsEntry(m) {
 
     if (mem8[INITIALS_REMAINING] !== 0) {
       // Still entering: abandon the entry only once the player has sat idle past the timeout.
-      if (mem8[PLAY_PHASE_COUNTER] >= IDLE_TIMEOUT_FRAMES) return m.ret();
+      if (mem8[PLAY_PHASE_COUNTER] >= IDLE_TIMEOUT_FRAMES) return;
       continue;
     }
     break; // all three initials committed

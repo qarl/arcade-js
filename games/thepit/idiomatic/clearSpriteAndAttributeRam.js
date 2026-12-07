@@ -14,6 +14,4 @@ export function clearSpriteAndAttributeRam(m) {
 
   // Zero the low half of the display block: column-scroll RAM, sprite slots, and spare.
   for (let i = 0; i < 128; i++) mem8[ATTR_SCROLL_RAM_BASE + i] = 0;
-
-  return m.ret();
 }

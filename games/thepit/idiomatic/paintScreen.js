@@ -23,7 +23,7 @@ export function* paintScreen(m) {
   const { mem8 } = m;
 
   // Let a frame pass so prior display setup takes, then copy the selected tile image over the
-  // whole tilemap. Push the slot the frame-wait pops before handing it the one-frame count.
+  // whole tilemap.
   yield* waitFrames(m, 1);
 
   const tileImage = (mem8[LEVEL] & 1) === 1 ? PLAYFIELD_TILE_IMAGE_LEVEL_ODD : PLAYFIELD_TILE_IMAGE_LEVEL_EVEN;
@@ -45,7 +45,4 @@ export function* paintScreen(m) {
 
   // Arm the cell-animation counter so the per-frame recolour cycle begins.
   mem8[GLITTER_COUNTDOWN] = 1;
-
-  // Model the return to the caller through the balanced work stack.
-  return m.ret();
 }

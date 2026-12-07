@@ -62,6 +62,7 @@ async function play(useIdiomatic, postMode, { lastLife = false } = {}) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames = [];
   const onFrame = (mm, fi) => {
     mm.io.inputAssert = tapeInput(fi);
@@ -77,15 +78,16 @@ async function play(useIdiomatic, postMode, { lastLife = false } = {}) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: FRAMES, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: FRAMES, onFrame });
-  return { frames, powerOn, r, level: m.mem.read8(LEVEL), men: m.mem.read8(MEN_LEFT), state: m.mem.read8(GAME_STATE) };
+  return { frames, powerOn, sp: [sp0, m.regs.sp], r, level: m.mem.read8(LEVEL), men: m.mem.read8(MEN_LEFT), state: m.mem.read8(GAME_STATE) };
 }
 
-// The idiomatic SP is inert, so the stack window must keep its power-on bytes on every sample.
+// The idiomatic SP is inert: it never moves, and the stack window keeps its power-on bytes on every sample.
 function assertStackInert(run, label) {
   const [lo, hi] = stateExclude.stack;
   const probe = new Machine(ROM);
   const w = firstStackWindowWrite(run.frames, run.powerOn, (o) => probe.stateOffsetToAddr(o), { lo, hi });
   assert.equal(w, null, w && `${label} frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)} (${w.was} -> ${w.now})`);
+  assert.equal(run.sp[1], run.sp[0], `${label}: guest SP moved 0x${run.sp[0].toString(16)} -> 0x${run.sp[1].toString(16)} (a leaked guest ret)`);
 }
 
 function assertIdentical(idi, tr, label) {
@@ -142,6 +144,7 @@ async function playColourTest(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames = [];
   const onFrame = (mm) => {
     mm.io.dsw = 0x80;                     // colour-test DIP (read at 0xb000)
@@ -154,7 +157,7 @@ async function playColourTest(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 40, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 40, onFrame });
-  return { frames, powerOn, r, state: m.mem.read8(GAME_STATE) };
+  return { frames, powerOn, sp: [sp0, m.regs.sp], r, state: m.mem.read8(GAME_STATE) };
 }
 
 test("colour-test DIP (applyDipSwitches -> restartMain(showColourTestScreen)): idiomatic coroutine == translated oracle", async () => {
@@ -175,6 +178,7 @@ async function playColdReset(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames = [];
   const CREDIT_MIRROR_A = 0x801c;
   const onFrame = (mm, fi) => {
@@ -184,7 +188,7 @@ async function playColdReset(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 360, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 360, onFrame });
-  return { frames, powerOn, r };
+  return { frames, powerOn, sp: [sp0, m.regs.sp], r };
 }
 
 test("credit-corruption cold-reset (serviceVblankNmi -> nextMain=coldBootInit): idiomatic coroutine == translated oracle", async () => {
@@ -205,6 +209,7 @@ async function playHighScore(useIdiomatic) {
   const overrides = useIdiomatic ? await resolveAllIdiomatic() : null;
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames = [];
   let placedRank = 0, minInitials = 9;
   const onFrame = (mm, fi) => {
@@ -226,7 +231,7 @@ async function playHighScore(useIdiomatic) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: 880, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: 880, onFrame });
-  return { frames, powerOn, r, placedRank, minInitials };
+  return { frames, powerOn, sp: [sp0, m.regs.sp], r, placedRank, minInitials };
 }
 
 test("high-score initials entry (runHighScoreInitialsEntry / stepHighScoreInitialsEntry): idiomatic coroutine == translated oracle", async () => {
@@ -246,6 +251,7 @@ async function playScenario(useIdiomatic, frames, input, poke, setup) {
   const m = await Machine.create(ROM, overrides ? { overrides } : {});
   if (setup) setup(m);
   const powerOn = Buffer.from(m.dumpState());
+  const sp0 = m.regs.sp;
   const frames_ = [];
   const states = new Set();
   const onFrame = (mm, fi) => {
@@ -257,7 +263,7 @@ async function playScenario(useIdiomatic, frames, input, poke, setup) {
   const r = useIdiomatic
     ? runIdiomaticGame(m, { nmiReturnPC, maxFrames: frames, onFrame })
     : runWatchdogGame(m, { watchdogPort, nmiReturnPC, maxFrames: frames, onFrame });
-  return { frames: frames_, powerOn, r, states, men: m.mem.read8(MEN_LEFT) };
+  return { frames: frames_, powerOn, sp: [sp0, m.regs.sp], r, states, men: m.mem.read8(MEN_LEFT) };
 }
 
 test("two-player start (stepRoundSubPhaseAndBranch): idiomatic coroutine == translated oracle", async () => {
