@@ -330,7 +330,7 @@ Handlers rarely draw or make sound inline; instead they append deferred work to 
 `enqueueCommandWord` [seen] takes a 16-bit word — the high byte a channel selector, the low byte a
 parameter — and, if the current head slot is free (marked by bit 7), stores the two bytes, advances the
 write head at `loc_40a0`, and clamps it up to its floor of 0xc0, so the queue body lives at 0x40c0-0x40ff;
-`commitQueueWriteHead` [seen] persists that advanced head. Through this one path the state handlers defer
+the commit tail at ROM 0x0908 persists that advanced head. Through this one path the state handlers defer
 everything visible or audible — the credit-count HUD redraw, message columns, score-field clears, spawn
 cues, and board-start sounds — as channel/parameter words rather than doing the work in place;
 `enqueueCommandWordBurst` [seen] pushes a fixed five-word sound cue in one call. A per-frame consumer,
@@ -1226,9 +1226,9 @@ adding that 8-bit index to the page-`0x40` base, and only writes if the head slo
 into the slot and the low byte (the handler argument) into the next cell, then advances the head by
 two, clamps it up to the `0xc0` floor if the `+2` wrapped it below, and commits the new head. A full
 queue (head slot occupied) is simply dropped — the append is skipped and the caller's pointer
-returned unchanged. `commitQueueWriteHead` [seen] is the bare tail that stores a freshly computed
-head back to `loc_40a0` and returns through the shared stack epilogue `loc_090b` [seen], which
-restores the caller's saved pointer and does no work of its own.
+returned unchanged. The bare tail at ROM 0x0908 stores a freshly computed head back to `loc_40a0`
+and returns through a shared stack epilogue at ROM 0x090B, which restores the caller's saved pointer
+and does no work of its own.
 
 Callers that need a whole sound-and-draw cue at once use `enqueueCommandWordBurst` [seen], which
 posts five words in a fixed shape: three on the caller's channel and the one above it, then two
@@ -1540,8 +1540,8 @@ down, laying the four consecutive codes tile..tile+3 in a square. `drawTileBlock
 codes lower. `drawTileBlock2x2AtDe` [seen] is a pointer-swap adapter: it exchanges the
 two working pointers so a destination that arrived in the alternate register becomes the
 draw target, which is how the block writers accept a destination staged by a different
-caller path. `drawBottomTilePairRestoreDe` [seen] is the shared tail those writers fall
-into — it stamps the second pair and restores the caller's saved alternate pointer.
+caller path. The shared tail at ROM 0x258C is where those writers fall in — it stamps the second
+pair and restores the caller's saved alternate pointer.
 
 Several fixed-seed conveniences wrap these for the decorative glyph family whose codes
 start at 44 (0x2c): `drawFixedTileBlock2x2` [seen] lays a 2x2 block of codes 44..47,

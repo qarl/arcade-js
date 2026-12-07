@@ -7,8 +7,8 @@
  *   hardware, samples the controls with a rolling history, ticks the frame counter, runs the standing
  *   per-frame services, and hands the frame to whichever top-level game-state handler is in charge. In the
  *   born-live engine it is pure JS fired directly by machine.js fireNmi -- no guest register push/pop and
- *   no interrupt stack, so the ROM's register-save prologue and the shared epilogue
- *   rearmVblankInterruptAndRestoreRegs collapse to plain entry and the trailing IRQ re-arm below.
+ *   no interrupt stack, so the ROM's register-save prologue and its shared restore epilogue (ROM 0x00d8)
+ *   collapse to plain entry and the trailing IRQ re-arm below.
  *
  * ROLE IN THE MACHINE
  *   Acknowledge the interrupt by clearing the IRQ enable latch (0x7001); re-arming for the NEXT frame is

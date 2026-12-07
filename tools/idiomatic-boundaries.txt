@@ -146,3 +146,41 @@ dkong 0x20b5 dead  # only translated caller loc_20a2 is dead; idiomatic loc_20b5
 dkong 0x20c3 dead  # translated callers loc_2083/loc_20a2/loc_20b5/loc_20e1 are all dead; idiomatic loc_20c3.js is direct-called
 dkong 0x20e1 dead  # only translated caller loc_20b5 is dead; idiomatic loc_20e1.js is direct-called from loc_20b5.js
 dkong 0x29af dead  # only translated caller loc_2b1c is overridden; idiomatic loc_29af.js is direct-called from it
+galaxian 0x0008 dead  # rst-08 double-return vector; translated callers loc_21a6/loc_24b7 are overridden, their idiomatic bodies return directly
+galaxian 0x0028 dead  # rst-28 state-dispatch vector; translated callers are overridden (the handlers dispatch in JS) or dead (loc_0066)
+galaxian 0x004c dead  # interior of the divide helper; callers loc_0048 (overridden: divideUnsigned8) and loc_0050 (dead)
+galaxian 0x0050 dead  # loop tail of the divide helper; only caller loc_004c is dead (divideUnsigned8 runs the whole divide)
+galaxian 0x0066 dead  # vblank-NMI handler; no translated caller (entered only as the NMI vector), and the idiomatic NMI fires enterVblankService directly
+galaxian 0x00d8 dead  # vblank-NMI epilogue; reached only from loc_0066 and as the return address loc_1bcd pushes, both dead (enterVblankService has no guest register save/restore)
+galaxian 0x0908 dead  # queue write-head commit tail; only translated caller loc_08f2 (overridden); the enqueue path commits in JS
+galaxian 0x090b dead  # stack epilogue of the enqueue path; translated callers loc_08f2 (overridden) and loc_0908 (dead)
+galaxian 0x1a5a dead  # translated callers: loc_1a55 (overridden: wipeVideoAndHardwareLatches), loc_1a5c (dead)
+galaxian 0x1a5c dead  # translated callers: loc_1a5a (dead)
+galaxian 0x1a6b dead  # translated callers: loc_1a5c (dead)
+galaxian 0x1a76 dead  # translated callers: loc_1a6b (dead)
+galaxian 0x1a7d dead  # translated callers: loc_1a76 (dead)
+galaxian 0x1a87 dead  # translated callers: loc_1a7d (dead)
+galaxian 0x1a90 dead  # translated callers: loc_1a87 (dead)
+galaxian 0x1aa0 dead  # translated callers: loc_1a9a (overridden: marchTestWorkRam)
+galaxian 0x1ab1 dead  # translated callers: loc_1aa0 (dead)
+galaxian 0x1ad0 dead  # translated callers: loc_1aca (overridden: marchTestVideoRam)
+galaxian 0x1ae4 dead  # translated callers: loc_1ad0 (dead)
+galaxian 0x1afb dead  # translated callers: loc_1ab1 (dead)
+galaxian 0x1aff dead  # translated callers: loc_1ae4 (dead)
+galaxian 0x1b04 dead  # translated callers: loc_1afb (dead), loc_1aff (dead), loc_1c30 (dead)
+galaxian 0x1b0a dead  # translated callers: loc_1b04 (dead), loc_1b34 (dead)
+galaxian 0x1b13 dead  # translated callers: loc_1b0a (dead)
+galaxian 0x1b1b dead  # translated callers: loc_1b13 (dead)
+galaxian 0x1b34 dead  # translated callers: loc_1b79 (dead)
+galaxian 0x1b62 dead  # translated callers: loc_1b5d (overridden: blankVideoRam), loc_1b64 (dead)
+galaxian 0x1b64 dead  # translated callers: loc_1b62 (dead)
+galaxian 0x1b79 dead  # translated callers: loc_1b70 (overridden: checksumRomAndSeedWorkRam)
+galaxian 0x1bcd dead  # translated callers: loc_0066 (dead)
+galaxian 0x1be3 dead  # translated callers: loc_1bcd (dead)
+galaxian 0x1bed dead  # translated callers: loc_1be3 (dead)
+galaxian 0x1c2c dead  # translated callers: loc_1bed (dead)
+galaxian 0x1c30 dead  # translated callers: loc_1c2c (dead)
+galaxian 0x2005 dead  # clear loop interior of enterMainLoop (loc_2000, overridden); no other caller
+galaxian 0x200a dead  # dispatch loop interior; only caller loc_2005 is dead
+galaxian 0x202c dead  # pointer-store-and-dispatch tail of decodeDisplayListSlotAndDispatch (loc_2019, overridden); no other caller
+galaxian 0x258c dead  # block-writer bottom-pair tail; translated callers loc_2593 (jr) and loc_2585 (pushes 0x258c as its return), both overridden and calling stampTilePair directly

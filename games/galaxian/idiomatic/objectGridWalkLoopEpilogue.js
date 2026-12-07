@@ -5,10 +5,10 @@
 import { routeObjectGridCellDraw } from "./routeObjectGridCellDraw.js";
 
 export function objectGridWalkLoopEpilogue(m, savedHl, savedBc) {
-  // Restore the saved grid pointer and the count(B)/stride(C) word -- from the walk head's forwarded locals
-  // when called in-loop (the push-free layer never stacks them), else the machine stack.
-  const savedPtr = savedHl === undefined ? m.pop16() : savedHl; // pop hl
-  const bc = savedBc === undefined ? m.pop16() : savedBc; // pop bc
+  // The saved grid pointer and count(B)/stride(C) word arrive as the walk head's forwarded locals (the
+  // push-free layer never stacks them).
+  const savedPtr = savedHl;
+  const bc = savedBc;
   const stride = bc & 0xff; // C -- per-row pointer stride
   const count = ((bc >> 8) - 1) & 0xff; // B spent one row by the djnz decrement
 
@@ -18,8 +18,7 @@ export function objectGridWalkLoopEpilogue(m, savedHl, savedBc) {
   const bcOut = (count << 8) | stride;
 
   // Re-seat the pointer/count/accumulator the walk head reads back, then loop while the count holds, else
-  // terminate: the ret pops the guest stack only on the stack-entry path (savedHl undefined); born-live
-  // (savedHl set) JS-returns, else the never-pushed return address leaks +2 SP/frame.
+  // JS-return (no guest ret: the return address was never pushed).
   return (m.regs.hl = ptr, m.regs.bc = bcOut, m.regs.a = low,
-    count !== 0 ? routeObjectGridCellDraw(m) : (savedHl === undefined ? m.ret() : undefined));
+    count !== 0 ? routeObjectGridCellDraw(m) : undefined);
 }

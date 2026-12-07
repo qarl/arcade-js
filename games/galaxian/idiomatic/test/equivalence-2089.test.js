@@ -18,11 +18,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { craft, ramDiff as rawRamDiff, romsPresent, STUBS } from "./_bootSetup.js";
-import { drawAnimatedObjectGridCellAndAdvance as cand } from "../drawAnimatedObjectGridCellAndAdvance.js";
+import { drawAnimatedObjectGridCellAndAdvance as rewrite } from "../drawAnimatedObjectGridCellAndAdvance.js";
 import { loc_2089 as oracle } from "../../translated/loc_2089.js";
 import { mapPackedCoordToVram } from "../mapPackedCoordToVram.js";
 import { computeTileVariantFromTimer } from "../computeTileVariantFromTimer.js";
 import { drawTileGlyphOrBlock } from "../drawTileGlyphOrBlock.js";
+
+// The oracle pops the [hl][bc] its caller pushed; the rewrite takes them forwarded, so the harness pops them.
+const cand = (m) => rewrite(m, m.pop16(), m.pop16());
 
 const skip = romsPresent() ? false : "ROM images are gitignored; none assembled";
 

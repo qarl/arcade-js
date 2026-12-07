@@ -10,7 +10,7 @@
 // restore the grid pointer and stride/count saved across the register-clobbering subcalls, advance the
 // pointer's low byte by the row stride, and loop for the next of the six rows -- or return once the counter
 // reaches zero. The layer never pushes, so the walk head forwards the pointer (HL) and stride/count (BC)
-// here as savedHl / savedBc; omitted (isolated tests, the born-live entry) they are popped from the stack.
+// here as savedHl / savedBc.
 import { mapPackedCoordToVram } from "./mapPackedCoordToVram.js";
 import { computeTileVariantFromTimer } from "./computeTileVariantFromTimer.js";
 import { drawTileGlyphOrBlock } from "./drawTileGlyphOrBlock.js";
@@ -22,8 +22,8 @@ export function drawAnimatedObjectGridCellAndAdvance(m, savedHl, savedBc, coord 
   drawTileGlyphOrBlock(m);                  // stamp the glyph / 2x2 block
 
   // Restore the saved loop state, advance the pointer's low byte by the row stride, and spend one row (djnz).
-  const slotPtr = savedHl === undefined ? m.pop16() : savedHl;
-  const strideCount = savedBc === undefined ? m.pop16() : savedBc;
+  const slotPtr = savedHl;
+  const strideCount = savedBc;
   const stride = strideCount & 0xff;
   const count = (strideCount >> 8) & 0xff;
   const advancedLow = (slotPtr + stride) & 0xff;
@@ -31,9 +31,8 @@ export function drawAnimatedObjectGridCellAndAdvance(m, savedHl, savedBc, coord 
   const advancedPtr = ((slotPtr >> 8) << 8) | advancedLow;
   const strideCountOut = (remaining << 8) | stride;
 
-  // Live-outs HL / A / BC ride the return; loop for the next row, else terminate. The terminal ret pops the
-  // guest stack only on the stack-entry path (savedHl undefined -- isolated tests seed one); the born-live
-  // push-free entry forwards savedHl, so it JS-returns -- popping there leaks the never-pushed return (+2 SP/frame).
+  // Live-outs HL / A / BC ride the return; loop for the next row, else JS-return (no guest ret: the return
+  // address was never pushed).
   return (m.regs.hl = advancedPtr, m.regs.a = advancedLow, m.regs.bc = strideCountOut,
-    remaining !== 0 ? routeObjectGridCellDraw(m) : (savedHl === undefined ? m.ret() : undefined));
+    remaining !== 0 ? routeObjectGridCellDraw(m) : undefined);
 }

@@ -20,7 +20,6 @@ import { withOmittedRet } from "../../machine.js";
 import { seamPlaceable } from "../../../../core/equivalence.js";
 import { enqueueCommandWord as cand } from "../enqueueCommandWord.js";
 import { loc_08f2 as oracle } from "../../translated/loc_08f2.js";
-import { loc_090b } from "../loc_090b.js";
 
 const skip = romsPresent() ? false : "ROM images are gitignored; none assembled";
 
@@ -91,7 +90,7 @@ test("SP-SEAM TOOTH: the stack-neutral body places at the dispatch seam", { skip
   }
   // Null-mutant: a body that invokes the pop epilogue (the pre-fix bug) moves SP +2 with pc off the
   // caller slot, so the seam MUST refuse it — proving the tooth has teeth.
-  const popping = (m, entry = m.regs.de, savedPtr = m.regs.hl) => { loc_090b(m); return (m.regs.hl = savedPtr); };
+  const popping = (m, entry = m.regs.de, savedPtr = m.regs.hl) => { m.regs.hl = m.pop16(); return (m.regs.hl = savedPtr); };
   const rm = seamPlaceable(withOmittedRet, popping, 0x08f2, freeEntry());
   assert.equal(rm.placeable, false, "the popping mutant placed at the seam (tooth has no teeth)");
   console.log("  SP-SEAM: stack-neutral body places; popping mutant refused");

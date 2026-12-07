@@ -94,3 +94,13 @@ decision.
 `equivalence-<addr>.test.js` of its own. The galaxian entries without one are listed in
 `tools/equivalence-debt.txt`, which `tools/test/equivalence-coverage.test.js` holds so the list can only
 shrink. This note does not re-run or change the row's test result.
+
+## Correction — 2026-12-07
+
+When galaxian enrolled in the `idiomatic_gate` closure check, the idiomatic modules no other idiomatic
+module called (loaded only through their ROUTINES entries, never run) were deleted with their tests:
+`rearmVblankInterruptAndRestoreRegs` (ROM 0x00d8), `drawBottomTilePairRestoreDe` (0x258c),
+`commitQueueWriteHead` (0x0908) and `loc_090b` (0x090b).
+Those addresses are recorded as `dead` in `tools/idiomatic-boundaries.txt`, with the rest of the
+frozen-only routines. So the naming row above no longer holds as written: no `loc_*.js` module
+remains, and `names-debt.txt` no longer lists `loc_090b`.

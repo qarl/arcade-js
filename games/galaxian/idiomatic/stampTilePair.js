@@ -6,7 +6,7 @@
 //   A tiny tilemap primitive: it writes a pair of consecutive tile codes into two adjacent cells --
 //   (HL) = A and (HL+1) = A+1 -- then steps the write pointer past the pair by the caller's stride and
 //   bumps the tile code by two. It is the building block the 2x2 block-drawers call twice (top pair then
-//   bottom pair): drawTileBlock2x2 (0x2585), drawBottomTilePairRestoreDe (0x258c), etc.
+//   bottom pair): drawTileBlock2x2 (0x2585) and the others.
 //
 // ROLE IN THE MACHINE
 //   Tiles are drawn by writing character codes into VRAM. Stamping a *pair* at a time lets a caller lay a
