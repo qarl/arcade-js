@@ -145,12 +145,15 @@ nor a sibling gate that declares it must be listed by address in
 gate file is not always a running gate: in Donkey Kong and The Pit some are retired (skipped), each with its
 reason in the skip (in The Pit, routines of the control spine; in Donkey Kong, routines whose caller now
 calls them directly or hands them its staging cursor). Such a routine is still checked by a running gate
-that drives it as a callee, above that gate's stack floor, or by the whole-game gates: their oracle
-comparisons cover game RAM frame by frame, and since the rewritten game never uses the emulated stack, they
-also require its stack window to keep its power-on bytes on every sampled frame. A routine writing into its
-caller's stack frame is therefore caught in every game whether its own gate runs or not (for a retired one,
-when the write is still there at the next sampled frame). Where each game stands in that sweep is in the
-[status table](#games) below.
+that drives it as a callee, above that gate's stack floor, or by the whole-game gates. Their oracle
+comparisons cover game RAM frame by frame: in The Pit through coin, start, play and forced round
+transitions; in Donkey Kong over attract mode only (its coin-and-start run checks that play begins and the
+stack pointer stays put, not RAM against the oracle, and it has no forced-transition gate). Since the
+rewritten game never uses the emulated stack, those oracle comparisons also require its stack window to keep
+its power-on bytes on every sampled frame. A routine writing into its caller's stack frame is therefore
+caught whether its own gate runs or not, if a running gate drives it or the whole-game run reaches it
+(for a retired one, when the write is still there at the next sampled frame). Where each game stands in
+that sweep is in the [status table](#games) below.
 
 Alongside the code, the game's **mechanics** are written up in the same way: *grounded by playing it
 in MAME*, not guessed from the source. The same oracle does double duty — a **gate** that checks the
