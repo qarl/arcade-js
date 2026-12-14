@@ -145,7 +145,8 @@ gloss), which the generator lays at column 50 after any cross-reference token (`
 {token} <gloss>`). They are the difference between a rich page (pooyan/timeplt/frogger gloss ~70% of
 instructions) and a bare byte-dump anyone could regenerate from the ROM. The generator runs (inert)
 without the file, but `gen_ca_contrib.py` WARNS when it is absent — a page with no glosses is
-INCOMPLETE, not the bar. (dkong/thepit predate this and shipped bare; do not treat them as the bar.)
+INCOMPLETE, not the bar. (thepit predates this and shipped bare; do not treat it as the bar.) Routine headers and
+RAMUse descriptions can likewise be written by hand in `ca-headers.md` and `ca-ram.md`; see `tools/README-ca-contrib.md`.
 
 Author `ca-lines.md` as a **parallel sweep**: slice the named routines into batches; each agent reads
 `idiomatic/<name>.js` to understand its routines, then writes a terse clean-room gloss for each

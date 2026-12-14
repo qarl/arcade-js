@@ -10,6 +10,12 @@ name it derives every path from `games/<game>/` and writes into
 | `RAMUse.md` | one table row per work-RAM cell | `idiomatic/names.js` `export const NAME = 0xADDR;` (+ its comment) |
 | `Code.md` | the reachability-driven disassembly, in CA style | `out/dk.asm` (raw disasm) + `names.js` ROUTINES roles + cell names |
 
+Optional per-game inputs in `games/<game>/`, each one `ADDR<TAB>text` per line:
+`games/<game>/ca-lines.md` (per-instruction glosses), `ca-headers.md` (a routine's header prose,
+replacing its `names.js` role; a `loc_` routine with one still gets it) and `ca-ram.md` (a work-RAM
+row's description, replacing the `names.js`-derived one). Donkey Kong carries all three: its pages
+were commented by hand before the generator could take them.
+
 `Hardware.md` and `README.md` are **hand-authored per game** (irreducible prose); the
 emitter does not generate them.
 

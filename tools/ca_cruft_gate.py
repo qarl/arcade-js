@@ -49,6 +49,9 @@ PATTERNS = [
         r"|\bcaptures?\s+(?:wrote|writes|read|reads|saw|sees|showed|shows|recorded|records|observed)\b"
         r"|\b(?:observed|seen|watched)\s+(?:in|under|by)\s+(?:a|the|any|every|each|one)\s+capture\b"
         r"|\b(?:in|under|across)\s+(?:a|the|any|every|each|one|both)\s+captures?\b", re.I)),
+    # Write-tap capture evidence: "(own byte {0,1}, 3 transitions, RUN-1P)", "TAP-B1 write-tap".
+    ("capture evidence (own byte / write-tap / RUN-* / TAP-*)", re.compile(
+        r"\(\s*own\s+byte\b|\bwrite-?taps?\b|\bRUN-(?:1P|2P|[A-Z]\d*)\b|\bTAP-[A-Z]\d+\b")),
     ("T-state / cycle-timing modelling", re.compile(r"\bT-?states?\b|\bt-?cycles?\b|\bwait\s?states?\b(?!.*\bpaces?\b)", re.I)),
     # Our own documents: the map, the outside-in notes, the names registry and its debt files.
     ("port document citation (mechanisms.md / names.js / ...)", re.compile(
@@ -100,6 +103,7 @@ CLEAN_SAMPLES = [
     "0106\tPORT_A and PORT_B are the AY-3-8910's two I/O registers",
     "0108\tthis port bit reads active-low",
     "010a\tread this port 0x01 twice to debounce it",
+    "0bee\teach code fetched from its own byte of the request",
 ]
 
 
@@ -160,6 +164,8 @@ def selftest():
         "9999\tthis port's function instead walks only to the first slot bearing any other marker",
         "9999\tin our port the two branch points are their own routines",
         "9999\tthe port's routine splits the loop here",
+        "9999\tCredit count (own byte {0,1}, 3 transitions, RUN-1P)",
+        "9999\tcaught by write-tap 0x6002 @f400 TAP-B1",
         "9999\tthe port instead calls the advance step directly",
     ]
     ok = True

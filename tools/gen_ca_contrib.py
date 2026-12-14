@@ -76,11 +76,15 @@ LOC_ROLE_GAMES = {"timeplt"}
 # NON_RAM_CONSTS (name -> address) for these games.
 CONST_ADDR_GAMES = {"timeplt"}
 NON_RAM_CONSTS = {}
+# Role headers taken from <game>/ca-headers.md instead of names.js (main fills it): their texts head the
+# routine even when it keeps a loc_ name.
+HEADER_TEXTS = set()
 
 
 def _role_header(rn):
     """True when routine (name, role, cert) `rn` gets a role header above its label."""
-    return bool(rn) and bool(rn[1]) and (not rn[0].startswith("loc_") or GAME in LOC_ROLE_GAMES)
+    return bool(rn) and bool(rn[1]) and (
+        not rn[0].startswith("loc_") or GAME in LOC_ROLE_GAMES or rn[1] in HEADER_TEXTS)
 
 
 def _has_cruft(s):
@@ -502,6 +506,11 @@ FORCE_CODE = {
 # stay CODE (they emit no DEFB and are correct); listing an addr here suppresses the crash-site flag for
 # it. FORCE_DATA is for the DATA ones. See docs/contributing-disassembly.md "Anti-tamper crash sites".
 CRASH_SITE_OK = {
+    "dkong": [
+        0x0000,  # the reset entry, also the soft-reset jp nz,$0000 at $00B2; $0000 loads are the constant 0
+        0x0018,  # tickSubstateTimer (jr z,$0018 at $0024); ld bc,$0018 at $106B is a 24-byte LDIR count
+        0x02bd,  # the main loop; ld hl,$02BD at $02FA is pushed as the task handlers' return address
+    ],
     "timeplt": [
         0x0000,  # the reset entry (jp $07b1) -- real code; $0000 also appears as a null-word constant
         0x014a,  # real code in the frame service (jr z,$014a at $0147); its only "pointer" is a word inside
@@ -717,14 +726,14 @@ def build_cells(names_path, lo, hi):
     """
     text = open(names_path).read()
     lines = text.split("\n")
-    siblings = set(re.findall(r"^export const ([A-Z_0-9]+) = 0x[0-9a-f]{4};", text, re.M))
+    siblings = set(re.findall(r"^export const ([A-Z_0-9]+) = 0x[0-9a-fA-F]{4};", text, re.M))
     cells = []
     jsdoc_para = None      # first-paragraph lines of the JSDoc block above a cell
     group_para = None      # lines of the `// ──` group block the cell sits under
     in_jsdoc = False
     para_open = False      # still collecting the JSDoc block's FIRST paragraph
     export_re = re.compile(
-        r"^export const ([A-Z_0-9]+) = (0x[0-9a-f]{4});(?:\s*//\s*(.*))?\s*$")
+        r"^export const ([A-Z_0-9]+) = (0x[0-9a-fA-F]{4});(?:\s*//\s*(.*))?\s*$")
     group_head_re = re.compile(r"^//+\s*[─–—\-]+\s*\S")
     for line in lines:
         st = line.strip()
@@ -799,7 +808,9 @@ def build_routines(names_path):
     for a, n, e, r, c in entry.findall(block):
         # label = the secondary-entry name when present (mirrors the loader's
         # meta.entry ?? meta.name), else the routine name.
-        m[int(a, 16)] = (e or n, unescape(r) if r else "", c or "")
+        # A `*FromRegisters` entry is a machine-shaped wrapper of the same routine, not a second ROM entry.
+        label = n if e.endswith("FromRegisters") else (e or n)
+        m[int(a, 16)] = (label, unescape(r) if r else "", c or "")
     # sanity: every `0xADDR: {` opener must have been captured.
     openers = re.findall(r"^  0x[0-9a-f]{4}: \{", block, re.M)
     assert len(openers) == len(m), \
@@ -847,6 +858,30 @@ def build_notes(gdir):
             if tab and re.fullmatch(r"[0-9a-fA-F]{4}", a.strip()) and txt.strip():
                 notes[int(a.strip(), 16)] = txt.strip()
     return notes
+
+
+def build_ram_descs(gdir):
+    """addr -> RAMUse description from <game>/ca-ram.md (`ADDR<TAB>text` per line), else {}."""
+    path = os.path.join(gdir, "ca-ram.md")
+    descs = {}
+    if os.path.exists(path):
+        for ln in open(path).read().split("\n"):
+            a, tab, txt = ln.partition("\t")
+            if tab and re.fullmatch(r"[0-9a-fA-F]{4}", a.strip()) and txt.strip():
+                descs[int(a.strip(), 16)] = txt.strip()
+    return descs
+
+
+def build_headers(gdir):
+    """addr -> routine header prose from <game>/ca-headers.md (`ADDR<TAB>text` per line), else {}."""
+    path = os.path.join(gdir, "ca-headers.md")
+    heads = {}
+    if os.path.exists(path):
+        for ln in open(path).read().split("\n"):
+            a, tab, txt = ln.partition("\t")
+            if tab and re.fullmatch(r"[0-9a-fA-F]{4}", a.strip()) and txt.strip():
+                heads[int(a.strip(), 16)] = txt.strip()
+    return heads
 
 
 # A game whose hardware.json combines work RAM and the video framebuffer in ONE stateRegion -- invaders'
@@ -1651,7 +1686,11 @@ def main():
     # cells outside it (ROM tables, colour/video/sprite RAM) are not RAMUse rows.
     wr_lo, wr_hi = work_ram_region(game)
     all_cells = build_cells(names_path, 0x0000, 0xFFFF)
-    cells = [c for c in all_cells if wr_lo <= c[0] <= wr_hi]
+    ram_descs = build_ram_descs(gdir)   # a hand-written description replaces the names.js-derived one
+    cells = [(a, nm, ram_descs.get(a, d).replace("|", r"\|")) if a in ram_descs else (a, nm, d)
+             for a, nm, d in all_cells if wr_lo <= a <= wr_hi]
+    stray = sorted(set(ram_descs) - {c[0] for c in cells})
+    assert not stray, f"ca-ram.md: {', '.join('0x%04x' % a for a in stray)} not a named work-RAM cell"
     NON_RAM_CONSTS.clear()
     if game in CONST_ADDR_GAMES:
         NON_RAM_CONSTS.update({m.group(1): int(m.group(2), 16) for m in re.finditer(
@@ -1659,6 +1698,11 @@ def main():
             if not (wr_lo <= int(m.group(2), 16) <= wr_hi)})
 
     routines = build_routines(names_path)
+    HEADER_TEXTS.clear()
+    for a, txt in build_headers(gdir).items():   # an address names.js does not name keeps its loc_ label
+        name, _role, cert = routines.get(a, ("loc_%04x" % a, "", ""))
+        routines[a] = (name, txt, cert)
+        HEADER_TEXTS.add(txt)
     raw_lines = open(raw_path).read().split("\n")
 
     # The ROM (ground truth) supplies FORCE_DATA span bytes -- robust to dk.asm

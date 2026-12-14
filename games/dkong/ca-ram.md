@@ -1,0 +1,242 @@
+6001	Credit count, packed BCD, capped at 0x90; the attract state advances while it is non-zero and the start handlers spend it
+6002	Coins banked toward the next credit; reset to 0 once it reaches dipCoinsPerCredit
+6003	Edge latch for the coin line (IN2 bit 7); held 1 while no coin is present, so holding the line cannot repeat-credit
+6005	Top-level game state: 0 power-on / 1 attract / 2 credited / 3 in-game; the frame service dispatches through a 4-entry table on it
+6007	Non-zero while no credited game is running; gates the joystick read, the sound driver, and the rst 08 guard
+6008	Fast half of the two-byte sub-state timer; rst 20 decrements it and underflows into the rst 18 tick
+6009	Frames remaining before the current sub-state may proceed; counts down once a frame. "Wait N then go to state M" writes N here and M into 600a
+600a	Sub-state index within the current game state. In-game it selects one of 23 live handlers: 07 opening cutscene, 08 how-high, 0a board build, 0b spawn Mario, 0c gameplay, 0d death animation, 0e life lost, 16 board cleared
+600d	Player currently up: 0 = player 1, non-zero = player 2; selects the score slot
+600e	Active-player index, a value-lockstep mirror of currentPlayer, used to key the per-player slot records
+600f	1 = two-player game. Written exactly once, at game start, as the high byte of a single 16-bit store
+6010	Cooked control word the movement code reads: bit0 right, bit1 left, bit2 up, bit3 down (held), bit7 = jump press-edge, set for exactly one frame per press
+6011	Raw joystick port byte for this frame (bit4 = jump), kept so next frame's edge detector can tell newly pressed from still held
+6018	Pseudo-random accumulator; each vblank it takes += frame + spinCount, a decrementing counter plus a jittery one
+6019	Main-loop pass counter, roughly 140 per frame. Its jitter with per-frame workload is the point - it is the entropy the PRNG runs on
+601a	Frame counter, DECREMENTED once per vblank; everything periodic keys off its low bits
+6020	Lives per game, 3-6, decoded from the DIP switches at power-on
+6021	Extra-life threshold in BCD thousands: 07 / 10 / 15 / 20 = 7000 / 10000 / 15000 / 20000
+6022	Coins needed for a one-player game - a display value only, written to the credit line
+6023	Coins needed for a two-player game - a display value only, with a tens-digit split for "10"
+6024	Coins the mechanism must swallow per credit group
+6025	Credits awarded per completed coin group
+6026	Cabinet: 1 = upright, 0 = cocktail. Selects whether player 2 reads IN1, and is mirrored to the flip-screen latch
+6040	Player 1's saved 8-byte context: lives, level, board-order pointer (2), play-intro flag, bonus-life latch, how-high index, how-high pointer copy
+6048	Player 2's saved 8-byte context, same field order. Both are block-copied to and from the live context at 6228 on each player handoff
+6060	Collision-search overlap tally: cleared, incremented once per overlap across both hazard arrays, then read back as a severity code (0/1/2+/3+ becomes 0/1/3/7)
+6080	Eight per-line sound trigger counters at 6080-6087, one per LS259 latch bit. Each vblank a non-zero counter is decremented and its line asserted; game code plays a sound by storing 3
+6088	Same countdown shape, driving the sound-CPU interrupt line at 7d80
+6089	Background tune number written to the tune latch while no priority tune is pending; held, so the tune loops
+608a	Priority tune number, overriding sndBgm while its frame counter is non-zero
+608b	Countdown for sndPriority; game code stores 3, so a priority tune is a three-frame pulse
+60b0	Task-ring enqueue pointer - the low byte of an address in page 60; advances by 2, wrapping fe to c0. A full ring silently drops the request
+60b1	Task-ring dequeue pointer, same encoding; the main loop consumes one task per pass
+60b2	Player 1 score: 3 bytes little-endian packed BCD (60b4 is the most-significant pair). All scores are displayed x100, so the low byte is always 00
+60b5	Player 2 score, same format. The attract-mode placeholder is aa aa aa
+60b8	High score, same format; the power-on default is 007650. A new high is copied here MSB-pair-first
+60c0	Task ring: 32 slots of 2 bytes [opcode, argument] at 60c0-60ff; opcode ff means the slot is free. Opcode 0 adds to the score, 1 resets a score counter, 2 draws a score, 3 draws a vertical string, 4 draws the credit line, 5 steps the bonus readout, 6 draws lives and level
+611c	Player-slot records: base 611c, stride 0x22, 5 records; field 0 is the owner tag (1 = player 1, 3 = player 2). Per-record layout beyond the tag is inferred
+6200	Player-alive flag: 1 = alive and processed, 0 = dead or inert
+6202	Walk-cycle animation index; its low two bits feed the sprite code every frame. NOT facing - left and right produce the same value set in reversed order
+6203	Mario's X position in screen pixels. Prize collision compares it exactly against each item's stored X
+6204	Fractional low byte of the 16.8 fixed-point X (6203:6204, big-endian); cleared at jump start
+6205	Mario's Y position in screen pixels, larger being lower on screen; follows the girder slope while walking
+6206	Fractional low byte of the 16.8 fixed-point Y - the value the ballistic integrator actually updates
+6207	Mario's sprite tile code in bits 0-6; bit 7 is the horizontal flip, i.e. facing (1 = right). Every writer preserves bit 7 and ORs in a state code: 0e jump, 0f land, 06 ladder top, 03-05 climb, else the walk phase
+6208	Colour/attribute byte of Mario's sprite record
+620b	Snapshot of marioX taken at the head of each airborne frame, before that frame's motion
+620c	Snapshot of marioY taken at the head of each airborne frame, before gravity
+620e	Y at the instant Mario left the ground; the fall-height test measures against it
+620f	Ground walk/climb sub-step timer: while non-zero Mario shifts 1 pixel a frame; at zero the walk animation advances and it reloads (2 walking, 3-4 climbing). A jump never touches it
+6210	Signed 16-bit horizontal velocity while airborne, big-endian, in 1/256 pixel per frame. Jump start loads 0080 right, ff80 left, 0000 straight up
+6211	Low byte of the airborne horizontal velocity
+6212	Signed 16-bit INITIAL vertical velocity of the current jump or fall, big-endian, constant across the whole arc: a jump sets 0148, a fall sets 0
+6213	Low byte of the initial vertical velocity
+6214	Frames elapsed since Mario became airborne; drives the ballistic term, the per-frame Y delta being -(V + 8 - 16n). At frame 0x14 the landing check is armed
+6215	1 = on a ladder, mid-climb; enables the up/down climb branch and the ladder-centring X snap
+6216	Primary movement state: 0 standing, 1 airborne (jumping or falling). The first test in the movement machine
+6217	1 = a hammer is in Mario's hands; suppresses the jump-button test and swaps in the hammer sprite and the hammer tune
+6218	A hammer touched but not yet held, latched during the airborne frames and transferred into marioHammerActive when the post-landing freeze expires
+621b	One of the two ladder-extent limits for the current climb, in (Y+8) units; the climb stops and clears marioOnLadder when (newY+8) equals either limit
+621c	The other ladder-extent limit. The two writer paths store the pair in opposite order, so which is top and which is bottom is not settled - treat them as a pair
+621e	Post-landing freeze countdown; while non-zero Mario is unresponsive. Landing loads 4, and on expiry the pending hammer is applied and the walk animation cleared
+621f	Airborne sub-phase: while 1 the fall-height test runs every frame. Set at airborne frame 0x14 of a jump, near apex, or immediately for a ledge/slope fall
+6220	"This fall will kill him": set when Mario is more than 0f pixels below his take-off Y. Consumed on landing as marioActive = this XOR 1
+6221	One-shot "the ground went away" trigger raised by the slope/ledge contact check; the player-state reset consumes and clears it, putting Mario airborne with zero initial velocity
+6224	Alternates 0/1 across climb half-steps; the footstep sound fires only on the 0 phase. It gates the sound and nothing else reads it
+6225	1 = a prize was just collected; set at pickup, and consumed at landing, which clears it and queues the pickup tune on every board but 25m
+6227	Current board type: 1 = 25m girders, 2 = 50m conveyors, 3 = 75m elevators, 4 = 100m rivets. Re-derived from boardSeqPtr on every context restore, and the per-board setup dispatches on it
+6228	Lives remaining for the player up; offset 0 of the live 8-byte context at 6228-622f. Seeded from dipLives, decremented on death, incremented on the bonus-life award
+6229	Level number, 1-based binary, clamped to 99. Board bonus = min(10*level + 40, 80). Incremented once per completed level, when the board order hits its terminator
+622a	16-bit ROM pointer (lo,hi) into the board-order table, initialised to 3a65. Board complete steps it and copies the byte it lands on into board; on the 7f terminator it reloads 3a73, the head of the level-5-and-up group, so the order repeats forever
+622c	1 = still play the opening cutscene for this player. Both death handlers zero it, which is why boards after a death skip the intro
+622d	Latch so the score-threshold extra life is granted once per player
+622e	Height index for the "HOW HIGH CAN YOU GET?" interlude, clamped to 5; stepped whenever boardSeqPtr differs from its saved copy
+622f	Copy of boardSeqPtr's low byte, used only to detect that the pointer moved
+6280	Board-object block, 64 bytes at 6280-62bf, seeded from a ROM template at board build. Its first 16 bytes are a stride-8 two-record array (6280 and 6288) selected by frame parity: +0 state, +1 park-dwell timer, +2 the object's column, +3 screen Y, +4 per-tick countdown. The rest of the span is heterogeneous - rivetsLeft and bonus are carved out of it
+6290	Rivets still in place on 100m, initialised to 8; decremented as each is removed, and at 0 the board is won
+6291	Edge-triggered one-shot in the rivet pickup. Standing on a rivet-board edge column (marioX 4b or b3) only ARMS it; the rivet is taken on a later frame, once he has stepped off, and the latch is disarmed
+6292	Eight per-rivet present flags (1 = still there) at 6292-6299; the remover tests and clears one, then decrements rivetsLeft
+62a0	50m: first travelling object's reversal timer; decremented on even frames, reloading 0x80 and flipping the step direction on underflow
+62a1	50m: first travelling object's signed step-direction latch; only its sign is published
+62a2	50m: second object's reversal timer, reload 0xc0
+62a3	50m: second object's signed step-direction latch
+62a5	50m: third object's reversal timer, reload 0xff
+62a6	50m: third object's signed step-direction latch
+62a7	Spawn-cadence timer; at 0 a free slot in the 6600 array is claimed and seeded, and it reloads 0x34. Always decrements
+62a8	Source character-string pointer (word), walked to a 7f terminator and stored back each step
+62aa	Object-record pointer (word) the renderer reads the sprite code and attribute out of
+62ac	Destination pointer (word); the renderer writes its 4-byte record to a slot inside the sprite shadow buffer
+62b0	The board's starting bonus, held constant for the whole board - the denominator for barrel-release pacing and for the end-of-board tally
+62b1	Bonus counter in units of 100 points. Set at board start to min(10*level + 40, 80); reaching 0 arms the bonus-expired sequence. It ticks down on a timer on 50m/75m/100m and off the barrel release on 25m
+62b2	Next bonus value at which the board's periodic spawn event fires; initialised to bonusStart and stepped down by 8 at each match
+62b3	Frames between bonus ticks = max(0xdc - 2*bonus, 0x28)
+62b4	Countdown to the next bonus tick, reloaded from bonusPeriod
+6300	Per-board type-0 object-init table (stride 5), de-interleaved here at board build. Exact record layout inferred
+6310	Per-board type-1 object-init table, parallel to table 0
+6340	Score-effect state, a 4-way dispatch index; pickup and hit sites raise it to 1
+6341	Effect display-hold countdown, armed to 0x40; blanks the score-popup sprite on expiry
+6342	Effect select/mode byte; its low bits are walked one at a time to pick which award value is staged
+6343	Effect parameter pointer (word): the base of the hit record the popup is placed on
+6345	Effect-sequence state, a 3-way dispatch index; re-arms effectState on completion
+6346	Effect-sequence inner countdown, decremented first on each tick
+6347	Effect-sequence outer countdown, decremented when the inner one drains, and advancing effectSeqState at 0
+6351	Base address (word) of the hazard array that contained the collision hit; its high byte serves as the array classifier
+6353	Per-record stride of the hit array (0x20), used as the walk increment out to the hit record
+6354	Index of the hit object within its array, recovered as the sweep count less the remaining loop counter
+6380	Difficulty ramp = min(level + (difficultyClock >> 3), 5) - it rises both with the level and with time spent on the board
+6381	Increments every 256 frames; every eighth increment recomputes difficulty. Reset at board start
+6382	25m barrel slot-claim mode, and the selector for which of two barrel kinds is stamped: the low bits are the mode and bit 7 picks the kind, the two kinds carrying different sprite and attribute bytes and so different palettes. Bit 0 independently selects the one-waypoint path table. Which named object each kind is has not been established
+6383	The main loop's latched copy of the last frame it serviced; the loop spins comparing this against the frame counter - that is the wait-for-vblank
+6384	Increments once per serviced frame; the block that follows it runs only when it wraps, i.e. every 256 frames
+6385	Step index of the opening Kong-climb cutscene, walked 1 to 7 through an 8-entry table. Reached only while gameSubstate is 7
+6386	Small 0-3 state machine run once the bonus reaches 0; both bonus-decrement sites set it to 1 the moment that happens
+6387	Countdown-delay timer of the bonus-expired sequence; state 2 counts it down and advances the step on underflow
+6388	Board-cleared interlude step index, dispatched through one of three board-parity tables; each step renders one stage and then increments it. A write of 0 restarts the sequence
+6389	Background tune saved when a hammer is grabbed, so the pre-hammer tune can be restored to sndBgm at hammer expiry. Not cleared on restore, so it goes stale until the next grab
+638c	The on-screen bonus value - packed BCD of the bonus counter, stepped in lockstep with it and paid into the score at board completion
+638d	Intro cutscene band count, seeded to 5 and decremented per band; (count-1)*16 indexes the band table
+638e	Intro Kong-climb scroll index, seeded to 1f and walked down as the displaced video-copy offset
+6391	1 while the attract colour-cycle sweep is running: set at each frame-counter wrap, cleared when the sweep counter finishes at 0x80
+6394	16-bit up-counter for how long the current hammer has been active; the hammer ends when the high byte reaches 2, about 512 frames. Bit 3 of the low byte drives the 8-frame swing animation
+6395	High byte of the hammer up-counter
+6396	Spawn request: 3 is stored each bonus period; bit 0 activates the object, seeding its position and appearance, and the latch is then cleared
+6398	One-shot "Mario's Y was just repositioned" flag, set right after a forced Y write and read as a gate by the lift-ride code
+639a	Spawn request into the 65a0 array of 50m moving objects: when set and objSpawnTimer has drained, a free slot is filled and the request cleared
+639b	Cooldown gating that spawn request; the service returns while it is non-zero, and it reloads to 7c after each spawn
+639d	Phase of Mario's death animation (0-2), the dispatch index for the death cluster. The animation runs 296 frames, the sprite rotating through four orientations 13 times before settling on tile 7a, after which a life is lost. Never non-zero outside the death sub-state
+639e	Death-animation ticks remaining, primed to 13 and decremented once per 8-frame gate tick (not per frame); at 0 it advances deathAnimPhase
+63a0	Insert-event request for the hazard inserter: when set, and a free slot exists, a slot is activated and the request cleared. Raised both by the difficulty-scaled periodic trigger on 50m/100m and by the fixed hazard's own re-arm
+63a1	Per-scan tally of live records while sweeping the 6400 hazard array; the scan returns a caller-skip when it lands on an empty one
+63a3	50m: first object's published signed X step - 0 on even frames, +-1 on odd
+63a4	50m: second object's published negative X step; the mover reads this arm below X 0x80
+63a5	50m: second object's published positive X step, the exact negation of the arm above
+63a6	50m: third object's published signed X step
+63ab	Board-render line segment: first endpoint tile address (word), the column start
+63ad	Second endpoint tile address (word), the end-cap write pointer
+63af	First endpoint sub-tile X (x & 7)
+63b0	Second endpoint sub-tile X
+63b1	Segment height, abs(y2 - y), paid down 8 pixels a row by the column drawers
+63b2	Segment run, x2-x; its sign gives the girder or ladder slant
+63b3	Segment record kind, the aa terminator, and the girder-versus-ladder drawer selector
+63b4	First endpoint sub-tile Y (y & 7)
+63b5	Current stamped tile code, stepped by the drawers for slant and fill
+63b7	50m sprite-object row X-shift delta, added into the X column of the sprite-object block. An X shift, not a colour delta
+63b8	Latch recording that the bonus readout has bottomed out, suppressing re-seeding once the display reaches zero
+63b9	Record count of the object list currently being searched, staged for the bounding-box search; on a hit the matched record's index is recovered as this count less the remaining loop counter
+63c0	Indirect pointer (word) to the sequence counter the gated tick helper advances once substateTimer expires - introStep for the cutscene, boardAdvanceStep for the interlude, depending on which setup seeded it
+63c2	Intro walk pointer A (word), seeded to 38b4 and advanced to a 7f terminator
+63c4	Intro walk pointer B (word), seeded to 38cb
+63c8	Saved iterator pointer (word) walking the 6400 array, handed between the driver and the collision arm through memory
+63cc	Attract-demo script step index; walks 0 to 18 and restarts each demo cycle, every advance producing a new control word
+63cd	Attract-demo per-step countdown, reloaded to a fresh duration at every script advance
+6400	THE FIRES. Object array, stride 0x20. The per-frame driver walks 5 records; the collision arm sweeps 5 on 25m/50m/75m and 7 on 100m. Record fields: +0 active, +3 X, +5 Y, +7 sprite code, +8 attribute, +9/+0a collision half-extents, +0d state, +18 insert-pending, +1a/+1b saved path-table pointer
+6500	THE SPRINGS. Object array, stride 0x10, 10 records at 6500-659f; 75m only, and only records 0-1 were ever seen active. Each walks an animation string of signed Y deltas and rewinds at the terminator. "Springs" is inferred from behaviour
+65a0	The 50m travelling objects. Object array, stride 0x10, 6 records; X sweeps the full screen width, Y stays row-fixed
+6600	Object array, stride 0x10, 6 records; 75m only. Each drifts one pixel vertically per service toward its limit. The drift matches the moving platforms, but nothing in the code names these objects - bit 3 of the state field picks the direction, a riser lands at row 96 with X snapped to column 119, a faller deactivates at row 248. "Elevators" is inferred from behaviour
+6680	THE HAMMERS: two records of 0x10 at 6680 and 6690. Field +1 of each is the in-play flag marking which hammer Mario grabbed, set on the touch and cleared at hammer expiry
+66a0	The board's fixed hazard - on 25m the oil drum, at X 39, Y 224, where the fires are born; on 50m at X 127, Y 120. Dormant on 75m and 100m. A single record, scattered in from a ROM template on exactly the boards whose collision arm sweeps it
+6700	THE BARRELS. Object array, stride 0x20, 10 records spanning 6700-6840. Board 1 only - identically zero during play on the other three. Live sprite codes are six barrel frames times the flip bit
+6900	Sprite shadow buffer: 96 hardware sprite records of 4 bytes at 6900-6a7f. The CPU fills it and the DMA blits all 384 bytes to sprite RAM 7000 every vblank. Record layout in game terms: +0 X, +1 code with flip on bit 7, +2 attribute, +3 Y. The video hardware reads each record rotated - that swap is the portrait orientation, not an error
+6908	A 10-record, 40-byte sprite group inside the shadow buffer, block-copied from a ROM template. Its contents are scene-dependent - board decor, cutscene props - but the 10-record structure is fixed
+694c	Mario's 4-byte sprite record inside the shadow buffer, assembled in order from marioX, marioSpriteCode, marioSpriteAttr and marioY, and blitted to sprite RAM 704c. The hammer overrides the code byte
+6980	10 sprite records (stride 4) at 6980-69a7, mirroring the X and Y of whichever object array the board is running -- the 6700 records on 25m, the 6500 records on 75m
+69b8	6 sprite records at 69b8-69cf, refreshed record-for-record from the 65a0 array; a culled record is blanked
+6a00	3 sprite records seeded at board build on every board except 100m
+6a0c	3 collision sprite records compared against Mario on X, Y and a flag byte; cleared as a 5-record group
+6a2c	Effect sprite record: +0 Y, +1 code, +2 attribute, +3 X. Bit 0 of its code byte flips 60 to 61 and back on each effect beat
+6a30	Score-popup sprite record: Mario's X, the award glyph, attribute 7, and Mario's Y + 0x14
+6030	Frame divider between grid-position steps in runBonusItemValueDisplay: reloaded to 0x0a and decremented on each frame a left or right input is held
+6031	Two-state sprite-source toggle for the bonus-item animation, flipped between 0 and 1 each time bonusItemAnimTimer expires
+6032	Bonus-item sprite-animation countdown in runBonusItemValueDisplay: armed to 0x10 and decremented each frame; on expiry it flips bonusItemSpriteToggle
+6033	Point value shown by runBonusItemValueDisplay: starts at 0x1e and drops by one each time bonusItemDisplayTimer expires
+6034	Display-rate countdown that paces the value step in runBonusItemValueDisplay: armed to 0x3e and decremented each frame; at 0 it reloads 0x3e and steps bonusItemValue down
+6035	Grid-position index (0 to 0x1d) of the bonus item in runBonusItemValueDisplay, stepped by held left or right input at the rate set by bonusItemPosDivider
+6036	16-bit video-RAM write pointer for the bonus item's value column in runBonusItemValueDisplay: starts at 0x75e8 and moves by 0x20 as the column is walked
+6038	16-bit pointer to the current player's slot record, found by a scan at stride 0x22 over playerSlotRecords keyed on activePlayerIndex
+603a	16-bit destination pointer in runBonusItemValueDisplay, 0x0d below bonusItemSlotPtr: on teardown the 0x0c-byte value column is copied there
+6049	Player 2's saved level number: offset 1 of the 8-byte p2Context block (lives, level, board-sequence pointer, ...)
+6085	Slot 5 of the eight sndTrigger counters (6080-6087): the score-popup and item effect sound
+6087	Slot 7, the last of the eight sndTrigger counters at 6080-6087 (latch bit 7)
+6100	Work-RAM base of the 0xaa-byte option and attract configuration table, copied verbatim from ROM 0x3565 at power-on by decodeDipSwitches
+61a5	Compare anchor for $13CA's descending high-score bubble sort: the 3-byte score key of the table record one 0x22-byte slot along
+61b1	Base of the 21-byte display field of $13CA's staging high-score record: six unpacked BCD digits, most significant first, then 14 blank tiles (0x10) and a 0x3f terminator
+61c6	Player-tag byte of $13CA's staging high-score record, stored before the game-active guard; it sits between the display digits and the score key
+61c7	3-byte packed-BCD score key of the new staging record in $13CA, block-copied from the live score and then used for the compare-and-swap
+6219	Mario climb-state byte beside marioClimbLimitA and marioClimbLimitB; endClimbAtLadderLimit clears it to 0
+6222	Two-phase ladder-centering toggle: advanceClimbStep flips it between 0 and 1 on each climb step, alternating the centering step with the frame-select and limit step
+6226	Inclusive top of the per-board Mario and player-state span 6200-6226 that initBoardState zeroes; board (6227) above it persists
+6288	Base of the second 50m board-object record; its byte +0 is a four-way state selector. It is the second of the pair at 6280 and 6288, 8 bytes apart, that dispatch50mObjectState works on
+6299	Present flag (1 = still in place) of rivet 7, the last of the eight rivetPresent flags at 6292-6299 on the 100m board
+62af	Per-frame counter shared by the active animation or cutscene step to pace its stepping, either incremented and masked to act 1 frame in 8 or 16, or reloaded and counted down
+62b8	4-frame prescaler of animateFixedHazardAndReleaseFire: decremented on each qualifying pass, which returns until it underflows
+62b9	Phase bits of the fixed hazard's fire release: bit 0 runs the body, bit 1 selects the second arm, whose underflow requests a new fire; armed by board setup
+62ba	Down-counter of animateFixedHazardAndReleaseFire's bit-1 arm: decremented on that arm, and at 0 it sets fixedHazardPhase back to 1
+638b	Rotating pattern byte paired with paletteAnimTimer ($07CB): on each active frame its top two bits are written to the palette latches
+6390	Animation step counter shared by several screens: it drives the attract colour-cycle sweep (up to 0x80) and the how-high and interlude screens
+63a2	Loop counter of advanceLiveFires' per-frame sweep of the fire array: zeroed at the start of the sweep and incremented once per record
+63a7	Index into the ROM table of climbing figures at 0x3cf0 (4-byte records) for the 'HOW HIGH' screen built by buildHowHighScreen: reset to 0 and incremented once per figure
+63a8	16-bit video-RAM write pointer (63a8-63a9) for the climbing figures on the 'HOW HIGH' screen built by buildHowHighScreen; seeded to 0x76dc
+63a9	High byte of the 16-bit climbFigureWalkPtr at 63a8
+6403	X of record 0 in objArray64, the fire array at 6400 (stride 0x20, field +3)
+6405	Y of record 0 in objArray64, the fire array at 6400 (stride 0x20, field +5)
+6407	Sprite tile code (field +7) of fire 0 in objArray64, copied to the hardware sprite's code byte by gatherSpriteRecords
+6408	Sprite attribute and colour (field +8) of fire 0 in objArray64, copied to the hardware sprite's attribute byte
+640d	State byte (field +0x0d) of fire 0 in objArray64: the selector of its movement and collision state machine; driveFireLadderClimb writes 0, 4 or 8
+6420	Active byte (field +0) of fire 1 in objArray64, at 6400+0x20: bit 0 set while the slot is live; read by the spawn and collision sweeps
+64a0	Base of the two fire records used only on 100m (records 5 and 6 of objArray64); seed100mBoardObjects sets the active byte of both to 1
+64a3	X (field +3) of the first 100m-only fire record; copyBytePairsStrided seeds the X byte of records 5 and 6
+64a7	Sprite code (field +7) of the first 100m-only fire record; replicateGroupStrided seeds the appearance bytes of records 5 and 6
+6681	In-play flag (field +1) of the first hammer record in objPair6680: set once Mario has grabbed that hammer
+6690	Base (active byte, field +0) of the second hammer record in objPair6680
+6691	In-play flag (field +1) of the second hammer record in objPair6680: set once Mario has grabbed that hammer
+6703	X (field +3) of barrel record 0 in objArray67, the barrels at 6700 (25m only): the first rolling barrel's horizontal position
+6705	Y (field +5) of barrel record 0 in objArray67: the first rolling barrel's vertical position
+6707	Sprite tile code (field +7) of barrel record 0 in objArray67: the barrel's animation-frame tile, copied to its hardware sprite by gatherSpriteRecords
+6720	Active byte (field +0) of barrel record 1 in objArray67 (stride 0x20), holding 0, 1 or 2; 25m only
+6740	Active byte (field +0) of barrel record 2 in objArray67 (stride 0x20), holding 0, 1 or 2; 25m only
+6760	Active byte (field +0) of barrel record 3 in objArray67 (stride 0x20); 25m only
+6780	Active byte (field +0) of barrel record 4 in objArray67 (stride 0x20); 25m only
+6800	Base of barrel records 8 and 9 on page 0x68 (objArray67+0x100); seed25mBoardObjects lays the last two of the ten barrel records here
+6901	Code byte of sprite record 0 in spriteBuffer: the first of the rivet board's pair of blinking decorative sprites, which blinkSpritePairOn and blinkSpritePairOff switch
+6905	Code byte of sprite record 1 in spriteBuffer; the colour-cycle counter toggles it (seeded 0x13) to blink the sprite
+6910	X byte of record 2 of spriteObjBlock (6908+8); dispatchKongWalkFrame routes the walking Kong sprite by this X
+6919	Code byte of record 4 of spriteObjBlock (6908+0x11)
+694d	Code byte of marioSpriteRecord (694c+1); writeMarioSpriteRecord copies marioSpriteCode here
+694f	Y byte of marioSpriteRecord (694c+3)
+6950	Two hardware sprite records in spriteBuffer mirroring 100m's extra fire records 5 and 6; filled by seed100mBoardObjects
+6958	Six hardware sprite records in spriteBuffer mirroring objArray66, the 75m moving objects; seed75mBoardObjects gathers them here
+69a8	Base of the 25m bonus-countdown sprite group: four 4-byte sprite records, block-copied from ROM 0x3ddc at board build
+69d0	Sprite records in spriteBuffer mirroring objArray64, the fires: publishFireSprites gathers its five records here, and buildEffectSprite reads them
+69e4	50m board: base of the mirrored sprite-code pair of object 1 in spriteBuffer; $2602 points at it and calls $26A6, which steps the pair
+69ec	50m board: base of the mirrored sprite-code pair of object 2 ($264C), passed to $26A6 every 32nd frame to advance the pair
+69ed	Low cell of object 2's mirrored sprite-code pair (m50Obj2SpritePair+1); on the 32nd-frame arm $264C re-stamps it from the high cell
+69f4	50m board: base of the mirrored sprite-code pair of object 3 inside spriteBuffer
+6a18	4-byte sprite record in spriteBuffer for the first hammer object of objPair6680; seedSpriteObjectPair gathers the pair here
+6a1c	4-byte sprite record (X, code, attribute, Y) in spriteBuffer for the second hammer object of objPair6680, whose base is 6690
+6a20	4-byte sprite record (X, code, attribute, Y) in spriteBuffer reused by the between-board cutscenes
+6a24	Second 4-byte cutscene sprite record in spriteBuffer, next to cutsceneSpriteRecord at 6a20
+6a25	Sprite-code byte (field +1) of cutsceneSpriteRecord2 at 6a24
+6a28	4-byte sprite record in spriteBuffer mirroring the first four bytes (X, code, attribute, Y) of objRecord66a0
+6a29	Sprite-code byte (field +1) of obj66a0SpriteRecord at 6a28
+6b00	Exclusive upper bound of the per-board work-RAM clear in initBoardState, which starts at boardObjScratch (6280)
