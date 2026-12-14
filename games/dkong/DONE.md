@@ -140,3 +140,14 @@ reaches 2 or 3). The coin/start run in `test/idiomatic.test.js` checks that play
 put, and `idiomatic/test/barrel-jump-reset.test.js` checks that SP stays balanced after a barrel jump;
 neither compares RAM with the oracle. dkong has no forced-transition gate. The row and summary above
 now drop the claims that did not hold.
+
+## Addition — 2026-12-14
+
+`test/progression.test.js` now runs the shipped layer (`resolveAllIdiomatic()`, entropy-pinned)
+through the board completions of `tapes/test_full_progression.lua`: nine boards in the ROM's sequence
+order and the wraps to levels 2, 3 and 4, then a hammer grab. Each recipe is anchored on its board's
+play start, Mario's starting spot and the 100m rivet count are poked as in the tape, and LIVES is held
+at 3. Without the entropy pin the run reaches 75m at level 3 but does not complete it (seven of the
+nine boards). Its board-completion frames and death count match the pinned oracle's under the same
+driver. RAM equality with the oracle is not asserted: record 9's flip bit (0x692D) differs during the
+board-advance cutscenes.

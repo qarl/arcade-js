@@ -178,9 +178,12 @@ How the agents were organised — the division of labour, the failure modes we a
 what the tooling had to do about them — is written up in
 [docs/how-the-agents-worked.md](docs/how-the-agents-worked.md).
 
-> **Status — Donkey Kong:** plays. All four boards, natural board-to-board progression, and the
-> level loop all work — finish 100m and it wraps back to 25m at the next level, indefinitely —
-> and the rendering is checked frame by frame against MAME 0.288, within a measured pixel tolerance.
+> **Status — Donkey Kong:** plays. On the shipped layer, all four boards advance in the ROM's own
+> order and the level loop works — finish 100m and it wraps back to 25m at the next level
+> ([`progression.test.js`](games/dkong/test/progression.test.js) completes nine boards through three
+> level wraps, with the RNG pinned, Mario's start spot poked on each board and 100m's rivet count
+> poked to zero). Its rendering is checked against MAME 0.288 in attract mode and in a walk on the
+> first board, within a measured pixel tolerance.
 
 ## Games
 
