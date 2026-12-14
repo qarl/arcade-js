@@ -183,10 +183,10 @@ loc_00d8:
 ; and advances the cursor across 0x5000-0x53ff while per-state timer
 ; 0x4008 counts down; on expiry resets the state cluster (0x4006=0,
 ; 0x4007=1, GAME_STATE 0x4005=1, SEQUENCE_STATE 0x400a=0), latches config
-; bits from the input/DIP shadows into 0x4000/0x401f/0x400f and a coinage-
-; table byte into 0x40ac, unpacks the packed flag bitmask, seeds the
-; object shadow and the player-1 status glyphs, and enqueues two deferred
-; command words.
+; bits from the input/DIP shadows into 0x4000/0x401f/0x400f and a
+; coinage-table byte into 0x40ac, unpacks the packed flag bitmask, seeds
+; the object shadow and the player-1 status glyphs, and enqueues two
+; deferred command words.
 fillScreenThenLatchConfigAndAdvanceState:
 00E6: 2A 0B 40        LD      HL,($400B)          ; {hard.workRam+B} load the VRAM fill write cursor
 00E9: 06 20           LD      B,$20               ; 32 cells this frame
@@ -245,8 +245,8 @@ fillScreenThenLatchConfigAndAdvanceState:
 ; Attract/demo game-state handler (game-state 1): run the per-frame
 ; formation prep, dispatch on SEQUENCE_STATE (0x400a) to the current
 ; attract sub-state handler (title/starfield/message-column/canned-demo),
-; then tail-run advanceGameStateOnCredit to leave attract for the press-
-; start screen once a credit is present.
+; then tail-run advanceGameStateOnCredit to leave attract for the
+; press-start screen once a credit is present.
 runAttractSequenceAndAdvanceOnCredit:
 0156: CD 0D 09        CALL    $090D               ; {code.advanceFormationSweepOscillator} run the formation-sweep oscillator prep
 0159: CD 8E 09        CALL    $098E               ; {code.summarizeFormationOccupancy} summarize formation occupancy into row/column tables
@@ -438,11 +438,11 @@ queueColumnDrawAndAdvanceSequence:
 ; index 7 via runAttractSequenceAndAdvanceOnCredit table @0x0164): run the
 ; four shared per-frame subsystem updates (clearStridedTable,
 ; stageObjectsToSpriteShadow, driveObjectSlots loop 0x0cc3,
-; redrawTileColumnsPeriodically), then tail-tick the prescaled sequence-
-; dwell timer (tickPrescaledSequenceTimer 0x0336: sub-timer 0x4008 wrap
-; reloads to 60 and cascades a tick into dwell tier 0x4009, carrying into
-; SEQUENCE_STATE 0x400a on that tier's expiry); performs no staging side
-; effect of its own -- a pure dwell state.
+; redrawTileColumnsPeriodically), then tail-tick the prescaled
+; sequence-dwell timer (tickPrescaledSequenceTimer 0x0336: sub-timer
+; 0x4008 wrap reloads to 60 and cascades a tick into dwell tier 0x4009,
+; carrying into SEQUENCE_STATE 0x400a on that tier's expiry); performs no
+; staging side effect of its own -- a pure dwell state.
 dwellThenAdvanceSequence:
 028E: CD 63 03        CALL    $0363               ; {code.clearStridedTable} wipe the strided sway-coordinate table
 0291: CD BE 0B        CALL    $0BBE               ; {code.stageObjectsToSpriteShadow} stage the object records into the sprite shadow
@@ -725,10 +725,10 @@ advanceGameStateOnCredit:
 ; Game-state-2 (post-credit 'press start') handler: run per-frame
 ; formation prep
 ; (advanceFormationSweepOscillator/summarizeFormationOccupancy), dispatch
-; on SEQUENCE_STATE (0x400a) to one of four start-screen sub-handlers (res
-; etObjectRamAndAdvanceSequence/holdStartLampsThenAdvanceSequence/blankVra
-; mRowsThenDriveStartLamps/driveStartButtonLamps), then tail-run
-; beginGameOnStartButton to launch a 1-/2-player game on the start button.
+; on SEQUENCE_STATE (0x400a) to one of four start-screen sub-handlers
+; (resetObjectRamAndAdvanceSequence/holdStartLampsThenAdvanceSequence/blankVramRowsThenDriveStartLamps/driveStartButtonLamps),
+; then tail-run beginGameOnStartButton to launch a 1-/2-player game on the
+; start button.
 runStartScreenAndLaunchGame:
 03F2: CD 0D 09        CALL    $090D               ; {code.advanceFormationSweepOscillator} sway the alien block one step
 03F5: CD 8E 09        CALL    $098E               ; {code.summarizeFormationOccupancy} fold the occupancy grid into its row/column summaries
@@ -925,8 +925,8 @@ armStateAdvanceGate:
 0511: 32 B5 41        LD      ($41B5),A           ; {hard.workRam+1B5} arm the state-advance gate the end-of-round handler tests
 0514: C9              RET                         ; done
 
-; store the armed marker (3) into gate byte 0x4195, tested by the sub-
-; state handler stepAltPlaySubstate6 to take its advance-and-show path
+; store the armed marker (3) into gate byte 0x4195, tested by the
+; sub-state handler stepAltPlaySubstate6 to take its advance-and-show path
 armSubstateAdvanceGate:
 0515: 3E 03           LD      A,$03               ; the armed marker value 3
 0517: 32 95 41        LD      ($4195),A           ; {hard.workRam+195} arm the sub-state-advance gate for the alternate end-of-round handler
@@ -936,12 +936,12 @@ armSubstateAdvanceGate:
 051B: 00 00 00 00 F8 1F F8 1F F8 1F F0 0F E0 07 40 02
 052B: 3C 14 00 02 00 02 00 0F 00 00 00
 
-; First/active player's play-state handler (game-state 3): run the per-
-; frame formation prep, then tail-dispatch on SEQUENCE_STATE (0x400a) to
-; one of eight play sub-states (init/blank/restore-from-
-; PACKED_FLAG_BITMAP/dwell/activate/gameplay-frame/substate-6/pack-and-
-; switch); its terminal saves this board to PACKED_FLAG_BITMAP (0x4180),
-; sets CURRENT_PLAYER=1 and hands off to game-state 4.
+; First/active player's play-state handler (game-state 3): run the
+; per-frame formation prep, then tail-dispatch on SEQUENCE_STATE (0x400a)
+; to one of eight play sub-states
+; (init/blank/restore-from-PACKED_FLAG_BITMAP/dwell/activate/gameplay-frame/substate-6/pack-and-switch);
+; its terminal saves this board to PACKED_FLAG_BITMAP (0x4180), sets
+; CURRENT_PLAYER=1 and hands off to game-state 4.
 runPlayerOnePlayFrame:
 0536: CD 0D 09        CALL    $090D               ; {code.advanceFormationSweepOscillator} run the per-frame formation sway
 0539: CD 8E 09        CALL    $098E               ; {code.summarizeFormationOccupancy} summarize formation occupancy into row and column summaries
@@ -1415,8 +1415,8 @@ loc_07ba:
 07E2: 11 00 07        LD      DE,$0700            ; command word: channel 7, parameter 0
 07E5: C3 F2 08        JP      $08F2               ; {code.enqueueCommandWord} queue the fifth intro cue and return
 
-; Alternate play sub-state slot 6 handler (runPlayerTwoPlayFrame, game-
-; state 4, restore-saved-formation path); mirror of stepPlaySubstate6
+; Alternate play sub-state slot 6 handler (runPlayerTwoPlayFrame,
+; game-state 4, restore-saved-formation path); mirror of stepPlaySubstate6
 ; keyed on advance gate 0x4195 + arm gate 0x421d: advance/redirect
 ; SEQUENCE_STATE (0x400a) and reload dwell 0x4009 (=80 or 130), queuing
 ; two channel-6 command words on the default inline advance
@@ -1448,9 +1448,9 @@ loc_080c:
 0815: 36 50           LD      (HL),$50            ; arm the dwell timer to 80
 0817: C9              RET                         ; done
 
-; Mirror terminal (index 7 of runPlayerTwoPlayFrame's table): on dwell-
-; timer expiry, clear SEQUENCE_STATE, set CURRENT_PLAYER (0x400d)=0 and
-; GAME_STATE (0x4005)=3, pack the flag bytes into SAVED_STATE_SNAPSHOT
+; Mirror terminal (index 7 of runPlayerTwoPlayFrame's table): on
+; dwell-timer expiry, clear SEQUENCE_STATE, set CURRENT_PLAYER (0x400d)=0
+; and GAME_STATE (0x4005)=3, pack the flag bytes into SAVED_STATE_SNAPSHOT
 ; (0x41a0) via 0x0764, and copy the 8-byte companion block (0x4218) after
 ; it.
 saveFlagsToSnapshotAndSwitchPlayerState:
@@ -2422,11 +2422,12 @@ loc_0d6b:
 0D6E: C3 39 0D        JP      $0D39               ; {code.loc_0d39} join the common spawn-seeding tail
 
 ; Object-AI state-1 handler: walk the per-object cursor (ix+19) through
-; PATH_STEP_TABLE (0x1e00), add the delta pair to Y (ix+3) then direction-
-; controlled X (ix+4, dir bit ix+6 bit0); if X (plus 7px margin) crosses
-; the near edge force state (ix+2)=5 (fall-away); else advance cursor,
-; tick throttle (ix+16, reload 4) and on expiry nudge cross-step (ix+5)
-; and tick leg counter (ix+17), advancing state when the leg finishes.
+; PATH_STEP_TABLE (0x1e00), add the delta pair to Y (ix+3) then
+; direction-controlled X (ix+4, dir bit ix+6 bit0); if X (plus 7px margin)
+; crosses the near edge force state (ix+2)=5 (fall-away); else advance
+; cursor, tick throttle (ix+16, reload 4) and on expiry nudge cross-step
+; (ix+5) and tick leg counter (ix+17), advancing state when the leg
+; finishes.
 advanceObjectPathStep:
 0D71: DD 6E 13        LD      L,(IX+$13)          ; read the object's path-step cursor
 0D74: 26 1E           LD      H,$1E               ; point the table high byte at the dive-path table (0x1e)
@@ -2509,9 +2510,9 @@ loc_0df0:
 0DF4: 3E 70           LD      A,$70               ; cap the target X at 112
 
 ; Commit an object (IX record) to a horizontal move toward a chosen target
-; X: store target X (ix+0x19), the signed per-frame step delta current-
-; minus-target (ix+0x09), zero the move accumulator (ix+0x1a..0x1c), and
-; advance the planner sub-state (ix+0x02).
+; X: store target X (ix+0x19), the signed per-frame step delta
+; current-minus-target (ix+0x09), zero the move accumulator
+; (ix+0x1a..0x1c), and advance the planner sub-state (ix+0x02).
 commitMoveToTargetX:
 0DF6: DD 77 19        LD      (IX+$19),A          ; store the chosen target X for the crossover move
 0DF9: DD 96 04        SUB     (IX+$04)            ; target minus current X
@@ -2552,9 +2553,9 @@ commitMoveToStoredOrPlayerTargetX:
 ; Object-AI flight-state handler (RST-28 dispatch slot 3 @0x0ce6): each
 ; frame bumps the per-object counter (record+3) and runs
 ; advanceObjectFlightCurve, then folds the per-object increment (record+9)
-; + curve heading hi (record+0x19) into a new screen Y (record+4); a too-
-; high Y advances the dispatch state (record+2) by 2, a wrapped counter by
-; 1; else, gated by OBJ_ACTIVE_FLAG bit0, aims the octant
+; + curve heading hi (record+0x19) into a new screen Y (record+4); a
+; too-high Y advances the dispatch state (record+2) by 2, a wrapped
+; counter by 1; else, gated by OBJ_ACTIVE_FLAG bit0, aims the octant
 ; (aimObjectAtTarget) and -- when 0x422b bit0 clear -- scans the row table
 ; (0x4213) for the counter value, firing an aimed projectile
 ; (spawnAimedProjectileAtPlayer) on a match.
@@ -3016,9 +3017,9 @@ settleObjectXAtRest:
 
 ; Deactivated/dying-object animation sub-state dispatcher: read the object
 ; record's sub-state field (ix+2) and tail-dispatch via rst-28 (no
-; continuation pushed) to the matching phase handler (armObjectAnimAndRequ
-; estSound/tickDeactivatedObjectAnim/endObjectAnimOnTimerExpiry/noopAnimDi
-; spatchSlot); the selected handler's own return returns to
+; continuation pushed) to the matching phase handler
+; (armObjectAnimAndRequestSound/tickDeactivatedObjectAnim/endObjectAnimOnTimerExpiry/noopAnimDispatchSlot);
+; the selected handler's own return returns to
 ; dispatchDeactivatedObjectAnim's caller.
 dispatchDeactivatedObjectAnim:
 10E4: DD 7E 02        LD      A,(IX+$02)          ; read the deactivated object's animation sub-state
@@ -3116,9 +3117,9 @@ positionObjectFromGridCell:
 ; Run ((record+0x18 seed)&3)+1 steps of a cross-coupled fixed-point
 ; rotation over two 16-bit accumulators in the object record (hi/lo at
 ; record+0x19/+0x1b and +0x1a/+0x1c), each step adding twice the other
-; accumulator's sign-extended high byte with a high-byte==128 overflow-
-; revert guard; the accumulator high bytes become the swoop/flight offset
-; the dive AI adds to screen Y.
+; accumulator's sign-extended high byte with a high-byte==128
+; overflow-revert guard; the accumulator high bytes become the
+; swoop/flight offset the dive AI adds to screen Y.
 advanceObjectFlightCurve:
 116B: DD 7E 18        LD      A,(IX+$18)          ; read the flight-curve step seed
 116E: E6 03           AND     $03                 ; keep its low two bits
@@ -3174,8 +3175,9 @@ loc_11a0:
 ; Aim an object at the target-X anchor: from the vertical drop (0xf0 -
 ; sprite Y, ix+3) and the horizontal delta (target-X 0x4202 - sprite X,
 ; ix+4) derive a direction octant via computeDirectionOctantFromSlope
-; (computeDirectionOctantFromSlope), mirroring the octant for a left-of-
-; target delta, and store it in the object's direction field (ix+5).
+; (computeDirectionOctantFromSlope), mirroring the octant for a
+; left-of-target delta, and store it in the object's direction field
+; (ix+5).
 aimObjectAtTarget:
 11B0: 3E F0           LD      A,$F0               ; load 240, the bottom reference line
 11B2: DD 96 03        SUB     (IX+$03)            ; subtract the object's X (record+3) to gauge its distance from the 240 reference line
@@ -3216,10 +3218,11 @@ loc_11da:
 ; (stride 5, bit0 of entry[0]=active) and populate it from the IX object:
 ; entry[0]=active, entry[1]=sprite Y, entry[3]=sprite X, entry[4]=X
 ; velocity scaled toward the player-X reference 0x4202 (via
-; computeJitteredXVelocity, mirrored when the target is to the left); no-
-; op when the table is full. An aimed enemy shot at the player. Tail-
-; called by advanceObjectFlightAndFire/advanceHomingObjectFlightAndFire on
-; a firing-row match.
+; computeJitteredXVelocity, mirrored when the target is to the left);
+; no-op when the table is full. An aimed enemy shot at the player.
+; Tail-called by
+; advanceObjectFlightAndFire/advanceHomingObjectFlightAndFire on a
+; firing-row match.
 spawnAimedProjectileAtPlayer:
 11E0: 11 05 00        LD      DE,$0005            ; de = 5, the stride of one enemy-shot record in the bullet table
 11E3: 21 60 42        LD      HL,$4260            ; point HL at the enemy-shot table base (0x4260)
@@ -3478,10 +3481,10 @@ driveGatedSoundStepSequence:
 1340: 32 03 68        LD      ($6803),A           ; silence the death sound (0x6803)
 1343: C9              RET                         ; return
 
-; One-shot on SUBCOUNTER_REFILL_FLAG (0x4228, consumed): while region-
-; clear gate 0x4220 bit0 is clear, derive a 1..4 slot budget from the pace
-; counter (0x421a+0x421b), claim the first both-bytes-zero object slot
-; scanning down from 0x4391 (stride 31), stamp the launch direction
+; One-shot on SUBCOUNTER_REFILL_FLAG (0x4228, consumed): while
+; region-clear gate 0x4220 bit0 is clear, derive a 1..4 slot budget from
+; the pace counter (0x421a+0x421b), claim the first both-bytes-zero object
+; slot scanning down from 0x4391 (stride 31), stamp the launch direction
 ; (0x4215) into slot+6, scan COLUMN_OCCUPANCY for an occupied column by
 ; direction, walk that FLAG_BITS_BASE grid column for a filled cell, clear
 ; the cell, activate the slot (byte0=1, phase byte2=0, slot+7=cell-low),
@@ -4350,8 +4353,8 @@ loc_17a6:
 ; counter 0x41c4 < 96 ceiling, stages SOUND_PITCH 0x41c1); on the tick
 ; where 0x41c2 == 1, reload the idle template -- 0x41c2=0, 0x41c3=2,
 ; 0x41c4=160 (counter parked past the 96 ceiling so the sweep stops
-; bumping until it decays). Own writes are only that constant idle-
-; template reload (grounds no cell); the sweep/pitch production is
+; bumping until it decays). Own writes are only that constant
+; idle-template reload (grounds no cell); the sweep/pitch production is
 ; delegated to routines, so this stays.
 updateSoundSweepVoice:
 17D0: 3A 06 40        LD      A,($4006)           ; {hard.workRam+6} read the sound-driver enable flag
@@ -4651,10 +4654,10 @@ presetCreditCount:
 191D: C9              RET                         ; done presetting credits
 
 ; Coin-service credit bump (serviceCoinInputs bit7 branch): if credit
-; count 0x4002 < 99 increment it, raise event flag 0x41c9=1, and tail-
-; enqueue a channel-7 command that redraws the credit-count HUD (dispatch
-; 0x24b7 arg 1 renders 0x4002 capped at 99 as two BCD digits); at the 99
-; cap do nothing.
+; count 0x4002 < 99 increment it, raise event flag 0x41c9=1, and
+; tail-enqueue a channel-7 command that redraws the credit-count HUD
+; (dispatch 0x24b7 arg 1 renders 0x4002 capped at 99 as two BCD digits);
+; at the 99 cap do nothing.
 addCreditForCoin:
 191E: 21 02 40        LD      HL,$4002            ; point at the credit count
 1921: 7E              LD      A,(HL)              ; read the current credit count
@@ -5221,9 +5224,9 @@ loc_1c30:
 ; Per-frame audio+input service (game-state A==1 branch of
 ; dispatchSelfTestMode): tick the sound driver (0x16f5) and the decaying
 ; sweep (0x16a6), pet the watchdog (read 0x7800), then read IN0 (0x6000)
-; and, if any arm bit is set (mask 0x83 = bits 7/1/0), raise the pitch-
-; ramp arm cell 0x41c9; falls through into the input-scan chain with the
-; raw IN0.
+; and, if any arm bit is set (mask 0x83 = bits 7/1/0), raise the
+; pitch-ramp arm cell 0x41c9; falls through into the input-scan chain with
+; the raw IN0.
 driveSoundFrameAndScanInput:
 1C3A: CD F5 16        CALL    $16F5               ; {code.driveSoundFrame} run the sound driver's per-frame tick
 1C3D: CD A6 16        CALL    $16A6               ; {code.driveDecayingSoundSweep} run the sound sweep driver
@@ -5394,8 +5397,8 @@ advanceScreenFillStrip:
 1D34: 2A 0B 40        LD      HL,($400B)          ; {hard.workRam+B} load the VRAM fill write cursor
 1D37: 06 10           LD      B,$10               ; sixteen tile pairs for the first half-strip
 
-; First half of the animated screen-fill tile strip: stamp `count` two-
-; tile pairs (48,50) forward from the VRAM cursor (two cells per pass,
+; First half of the animated screen-fill tile strip: stamp `count`
+; two-tile pairs (48,50) forward from the VRAM cursor (two cells per pass,
 ; count 0 wraps to 256), then fall into drawScreenFillStripSecondHalf
 ; which stamps 16 more pairs and ticks the strip dwell.
 drawScreenFillStripFirstHalf:
@@ -5552,10 +5555,10 @@ loc_202c:
 
 ; Draw-dispatch table entry 0 (jump table 0x203d, dispatched by $202C):
 ; maps the packed coordinate in A to its tilemap-VRAM cell
-; (mapPackedCoordToVram 0x20e1), folds that coord into a frame-timer-
-; animated 2-bit tile variant (computeTileVariantFromValueAndTimer 0x2104
-; vs frame counter 0x425f), then draws a 2x2 block when coord bit4 is set
-; (mapper carry
+; (mapPackedCoordToVram 0x20e1), folds that coord into a
+; frame-timer-animated 2-bit tile variant
+; (computeTileVariantFromValueAndTimer 0x2104 vs frame counter 0x425f),
+; then draws a 2x2 block when coord bit4 is set (mapper carry
 drawAnimatedTileFigureAtPackedCoord:
 2055: CD E1 20        CALL    $20E1               ; {code.mapPackedCoordToVram} map the packed coordinate to its VRAM cell
 2058: CD 04 21        CALL    $2104               ; {code.computeTileVariantFromValueAndTimer} fold the coordinate into a frame-animated tile variant
@@ -5591,10 +5594,10 @@ drawObjectFigureGridColumn:
 207B: 06 06           LD      B,$06               ; six rows in the column
 
 ; One cell of the object-figure grid column: the grid pointer low byte is
-; the packed draw coordinate; if the cell flag bit0 is set draw its timer-
-; animated figure (drawAnimatedObjectGridCellAndAdvance), else stamp the
-; fixed tile figure (drawFixedTileFigureAtPackedCoord) and run the loop
-; epilogue objectGridWalkLoopEpilogue over the remaining rows.
+; the packed draw coordinate; if the cell flag bit0 is set draw its
+; timer-animated figure (drawAnimatedObjectGridCellAndAdvance), else stamp
+; the fixed tile figure (drawFixedTileFigureAtPackedCoord) and run the
+; loop epilogue objectGridWalkLoopEpilogue over the remaining rows.
 routeObjectGridCellDraw:
 207D: C5              PUSH    BC                  ; save the row count and stride
 207E: E5              PUSH    HL                  ; save the grid cell pointer
@@ -5723,10 +5726,10 @@ mapPackedCoordToVram:
 2102: F1              POP     AF                  ; restore the coordinate-bit carry for the caller
 2103: C9              RET                         ; HL now names the VRAM cell
 
-; register-compute: bias a value (B) into a timer-animated 2-bit tile-
-; variant index -- saturate to the 0x80 out-of-range marker at/above 112,
-; else fold the value's low nibble with a carry set when the frame counter
-; (0x425f) low nibble is smaller, via computeTileVariantFromTimer
+; register-compute: bias a value (B) into a timer-animated 2-bit
+; tile-variant index -- saturate to the 0x80 out-of-range marker at/above
+; 112, else fold the value's low nibble with a carry set when the frame
+; counter (0x425f) low nibble is smaller, via computeTileVariantFromTimer
 ; (0x211d).
 computeTileVariantFromValueAndTimer:
 2104: F5              PUSH    AF                  ; save flags across the compute
@@ -6250,9 +6253,9 @@ loc_234f:
 249C: D0 D1 D2 3F 7C 52 CA CB CC CD CE CF 9E 9F 3F 7F
 24AC: 53 46 52 45 45 40 50 4C 41 59 3F
 
-; render one HUD field selected by the argument: the coin/credit icon-
-; tally row, the credit-count digits, the two-nibble status readout, or
-; the bonus-marker row
+; render one HUD field selected by the argument: the coin/credit
+; icon-tally row, the credit-count digits, the two-nibble status readout,
+; or the bonus-marker row
 renderHudFieldBySelector:
 24B7: A7              AND     A                   ; test the HUD-field selector in A
 24B8: 28 66           JR      Z,$2520             ; {code.loc_2520} selector 0 -- draw the coin/credit icon-tally row

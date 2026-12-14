@@ -486,8 +486,8 @@ blankFillRowAndStepCounter:
 02E1: 35              DEC     (HL)                ; count this row off -- reports drained when the last row is done
 02E2: C9              RET                         
 
-; arm the row-by-row tile fill from the fixed VRAM start (the reset-
-; to-0x8402 variant)
+; arm the row-by-row tile fill from the fixed VRAM start (the
+; reset-to-0x8402 variant)
 armTileFillFromPlayfieldBase:
 02E3: 21 02 84        LD      HL,$8402            ; seed the fill cursor at the fixed top of the tile plane
 
@@ -652,9 +652,9 @@ loc_03e3:
 03E6: 10 FB           DJNZ    $03E3               ; {code.loc_03e3} blank up to the top of the five-cell bar
 03E8: C9              RET                         
 
-; paint the attract HUD/score panels: eleven selector fields, the ten-
-; entry high-score table as stacked BCD digit pairs, then the digit and
-; status panels
+; paint the attract HUD/score panels: eleven selector fields, the
+; ten-entry high-score table as stacked BCD digit pairs, then the digit
+; and status panels
 paintAttractHudAndHighScores:
 03E9: 3E 1A           LD      A,$1A               ; the first canned-field selector
 03EB: 06 0B           LD      B,$0B               ; eleven pre-authored fields
@@ -2022,8 +2022,8 @@ sendSoundCommand:
 0E9E: 32 81 A1        LD      ($A181),A           ; lower the audio-interrupt line to rest -- arms the next command
 0EA1: C9              RET                         
 
-; append one byte into the page-0x8a00 sound-command ring (gated on game-
-; active/play-mode), then advance and wrap the ring cursor
+; append one byte into the page-0x8a00 sound-command ring (gated on
+; game-active/play-mode), then advance and wrap the ring cursor
 appendSoundCommandGated:
 0EA2: 32 20 8D        LD      ($8D20),A           ; {hard.workRam+520}
 0EA5: 3A 06 88        LD      A,($8806)           ; {hard.workRam+6}
@@ -2183,8 +2183,8 @@ queueSoundCommand11:
 0F2B: 3E 11           LD      A,$11               ; sound command 0x11
 0F2D: C3 A2 0E        JP      $0EA2               ; {code.appendSoundCommandGated} hand to the play-gated appender
 
-; queue three fixed command bytes (0x95, 0x03, 0x11) into the sound-
-; command ring via the append helper (last is a tail call)
+; queue three fixed command bytes (0x95, 0x03, 0x11) into the
+; sound-command ring via the append helper (last is a tail call)
 queueSoundCommands95And03And11:
 0F30: 3E 95           LD      A,$95               ; first code 0x95 of a three-code burst
 0F32: CD A2 0E        CALL    $0EA2               ; {code.appendSoundCommandGated} append it via the play-gated appender
@@ -2454,10 +2454,10 @@ loc_1099:
 10A0: FF              RST     $38                 ; queue it
 10A1: C9              RET                         
 
-; repaint the three sub-state HUD BCD digit fields (field-1 value + re-
-; centred 12-value second draw, field-2 value, field-3 fold-into-
-; counter/doubled/hundreds-latch), then bump the main-loop phase selector
-; and queue the phase sound
+; repaint the three sub-state HUD BCD digit fields (field-1 value +
+; re-centred 12-value second draw, field-2 value, field-3
+; fold-into-counter/doubled/hundreds-latch), then bump the main-loop phase
+; selector and queue the phase sound
 paintSubstateHudDigitsAndAdvancePhase:
 10A2: 3A 5D 8F        LD      A,($8F5D)           ; {hard.workRam+75D} read the hunter-spawn subcounter (HUD field 1)
 10A5: FE 0A           CP      $0A                 ; ten or more?
@@ -2593,8 +2593,9 @@ loc_1149:
 
 ; main-loop sub-state 5 handler: tick the countdown timer (dec+ret while
 ; nonzero); on expiry clear a 9-byte block from latchedEnemyX, enqueue the
-; silence sound command, set playStateIndex=6, then tail to the object-
-; slot spawn sweep unless scoreDripAccum + the tamper guard sum to zero
+; silence sound command, set playStateIndex=6, then tail to the
+; object-slot spawn sweep unless scoreDripAccum + the tamper guard sum to
+; zero
 advancePlayStateToPhase6OnDwellExpiry:
 114F: 21 62 8F        LD      HL,$8F62            ; point at the dwell timer
 1152: 7E              LD      A,(HL)              
@@ -3056,12 +3057,12 @@ loc_14c9:
 14D7: DD 36 11 28     LD      (IX+$11),$28        ; seed its timer
 14DB: C9              RET                         
 
-; launch/hunter state-1 handler: choose an anim index + countdown (mask-
-; fold the level bit into the packed field when the select field != 0xff,
-; else use the record index/0), install the sequence and advance sub-
-; state; on countdown expiry render the doubled packed field as stacked
-; BCD then either arm the turn animation (phase 7) or run a retire step
-; that blanks the sprite band
+; launch/hunter state-1 handler: choose an anim index + countdown
+; (mask-fold the level bit into the packed field when the select field !=
+; 0xff, else use the record index/0), install the sequence and advance
+; sub-state; on countdown expiry render the doubled packed field as
+; stacked BCD then either arm the turn animation (phase 7) or run a retire
+; step that blanks the sprite band
 armEnemyState8AnimationAndTallyHudField:
 14DC: 06 01           LD      B,$01               
 14DE: DD 4E 17        LD      C,(IX+$17)          ; read the object's score/prize value
@@ -3105,9 +3106,9 @@ loc_1508:
 ; per-frame object update: step animation + count down the frame timer
 ; (returns while running); on expiry redraw the doubled sub-state field 3
 ; HUD value (substateField3Value) as packed BCD (hundreds stored when
-; nonzero), then advance the phase -- at the final phase tail to the turn-
-; anim arm, else write next phase, reload timer, bump state, re-step, and
-; tail to the sprite-band blank
+; nonzero), then advance the phase -- at the final phase tail to the
+; turn-anim arm, else write next phase, reload timer, bump state, re-step,
+; and tail to the sprite-band blank
 tickEnemyHoldThenTurnOrBlank:
 1518: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step the animation
 151B: DD 35 11        DEC     (IX+$11)            ; burn a frame off the delay
@@ -3342,8 +3343,8 @@ loc_16a6:
 ; run the per-phase setup, then select a (graphic, layout) display-list
 ; pointer pair from a decision tree (play-mode latch / round-in-progress /
 ; game-active / round counter), commit it, seed the fixed pointers, bump
-; the play sub-state, enqueue a display command, and run the message-
-; buffer compare
+; the play sub-state, enqueue a display command, and run the
+; message-buffer compare
 selectRoundDisplayListAndAdvancePhase:
 16B7: 21 08 88        LD      HL,$8808            ; the phase timer
 16BA: 35              DEC     (HL)                ; tick it
@@ -4452,9 +4453,9 @@ loc_1d82:
 1D9B: C9              RET                         
 
 ; roundCounter bit1 gate: bit clear -> delegate to the main-loop sub-state
-; dispatcher; bit set -> run the level-intro phase dispatcher then a code-
-; window integrity probe that latches the integrity flag on a bit-tally
-; miss
+; dispatcher; bit set -> run the level-intro phase dispatcher then a
+; code-window integrity probe that latches the integrity flag on a
+; bit-tally miss
 dispatchLevelIntroElseMainLoop:
 1D9C: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} read the round counter
 1D9F: CB 4F           BIT     1,A                 ; test round bit 1
@@ -4934,8 +4935,8 @@ loc_20ea:
 2100: C9              RET                         
 
 ; boot-frontier sub-dispatch: run the three frontier sub-passes in order,
-; once per call — the launch-sequence state driver, the one-shot slot-
-; arming advance, and the paired-slot integrity scan
+; once per call — the launch-sequence state driver, the one-shot
+; slot-arming advance, and the paired-slot integrity scan
 runLaunchAndTargetActorPipeline:
 2101: CD 78 27        CALL    $2778               ; {code.dispatchLaunchState} run the launch state driver
 2104: CD 0B 21        CALL    $210B               ; {code.spawnTargetActorOnLaunchTrigger} arm a target off the fire trigger
@@ -6385,9 +6386,9 @@ loc_2b31:
 2B54: 06 32 FF 89 C9
 
 ; integrity-strip reset scan: blank an eight-tall attribute column (one
-; tile-row up per pass) to the base attribute value, then checksum a ten-
-; byte integrity strip on the same upward stride; unless it sums to the
-; magic total it returns unchanged, else it clears the reset latch and
+; tile-row up per pass) to the base attribute value, then checksum a
+; ten-byte integrity strip on the same upward stride; unless it sums to
+; the magic total it returns unchanged, else it clears the reset latch and
 ; hands off by the two-player/active-player flags to the ready-sprite
 ; painter, the formation-spawn scan, or the shared spawn epilogue
 checksumIntegrityStripAndDispatchSpawn:
@@ -6434,8 +6435,8 @@ runSpawnTickAndHunterSweep:
 2B96: CD 2C 2C        CALL    $2C2C               ; {code.dispatchAllHunterRecordStates} run the enemy-object motion
 2B99: C9              RET                         
 
-; formation-spawn tick: ready-sprite helper + spawn-countdown + record-
-; scan dispatch
+; formation-spawn tick: ready-sprite helper + spawn-countdown +
+; record-scan dispatch
 tickFormationSpawnAndScanSlots:
 2B9A: 21 03 89        LD      HL,$8903            ; early wave?
 2B9D: 7E              LD      A,(HL)              
@@ -7549,8 +7550,8 @@ blit2x2TileBlock:
 ; ---- $3337-$333C: data ----
 3337: 02 17 30 40 02 19
 
-; Hunter-formation launch-seed records and the dive/hunter animation-
-; script tables read as data to spawn and animate the enemies.
+; Hunter-formation launch-seed records and the dive/hunter
+; animation-script tables read as data to spawn and animate the enemies.
 ; ---- $333D-$3376: enemy launch-seed + dive/hunter script tables ----
 333D: 35 40 04 17 38 40 04 19 3F 40 FF 20 00 20 00 20
 334D: 00 20 00 20 10 20 10 20 10 20 10 20 18 20 18 20
@@ -7670,9 +7671,10 @@ loc_3437:
 343A: A7              AND     A                   ; moving vertically?
 343B: C2 F2 34        JP      NZ,$34F2            ; {code.advanceObjectColumnByStepAndDispatch} nonzero -- the column-step mover; else fall into the X-move body
 
-; object X-movement handler: advance sub-position/column, and at the turn-
-; column limit arm the turn-around or build+arm the interior sprite band
-; (tails into despawnActorAndRenderStageCountdown / setActorAnimation)
+; object X-movement handler: advance sub-position/column, and at the
+; turn-column limit arm the turn-around or build+arm the interior sprite
+; band (tails into despawnActorAndRenderStageCountdown /
+; setActorAnimation)
 advanceActorColumnAndArmTurnOrBand:
 343E: DD 7E 05        LD      A,(IX+$05)          ; the actor's sub-position within the tile
 3441: DD 86 09        ADD     A,(IX+$09)          ; add the speed to the sub-position
@@ -7949,8 +7951,8 @@ enterPreSpawnGateIfBelowLimit:
 361A: D0              RET     NC                  ; not yet -- nothing spawns this pass
 361B: 18 40           JR      $365D               ; {code.spawnObjectGatedByArmedActorCount} crossed below -- try the pre-spawn gate
 
-; actor end-of-move guard: gate on rec+8 bit0, else tail into the end-of-
-; move dispatch finishActorOrArmTurnaround
+; actor end-of-move guard: gate on rec+8 bit0, else tail into the
+; end-of-move dispatch finishActorOrArmTurnaround
 dispatchEndOfMoveIfFlagged:
 361D: DD CB 08 46     BIT     0,(IX+$08)          ; the end-of-move flag
 3621: C8              RET     Z                   ; move still in progress -- nothing to close out
@@ -9320,8 +9322,8 @@ armObjectAnimationAndSeedCountdown:
 418A: DD 34 02        INC     (IX+$02)            ; step the object from re-arm into its counting-down state -- falls straight into the countdown tail
 
 ; object countdown step: on (ix+0x11) expiry enqueue a display command,
-; reseat (ix+0x11)/(ix+0x13)/(ix+0x02), and tail into the dwell-then-
-; dispatch handler advanceObjectDwellThenBlankBand
+; reseat (ix+0x11)/(ix+0x13)/(ix+0x02), and tail into the
+; dwell-then-dispatch handler advanceObjectDwellThenBlankBand
 advanceObjectCountdownAndEmitDisplayCommand:
 418D: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step the object's animation -- walk its tile/attribute script if the frame-hold has expired
 4190: DD 35 11        DEC     (IX+$11)            ; tick the display-event countdown down one
@@ -9529,9 +9531,9 @@ countdownThenRearmTurnAnimationByFlag:
 435E: CA 5C 42        JP      Z,$425C             ; {code.latchColumnLimitAndArmTurnAnimation} even flag -- latch the turn-column limit and arm the turn script
 4361: C3 3A 42        JP      $423A               ; {code.clearColumnLimitAndArmTurnAnimation} odd flag -- clear the turn-column limit and arm the turn script
 
-; object state handler: count the (ix+0x11) phase timer down while non-
-; zero; once zero, step the animation, advance a fall step, and blank the
-; actor's sprite band on landing
+; object state handler: count the (ix+0x11) phase timer down while
+; non-zero; once zero, step the animation, advance a fall step, and blank
+; the actor's sprite band on landing
 advanceObjectFallStepThenBlankBandOnLand:
 4364: DD 7E 11        LD      A,(IX+$11)          ; read the object's dwell countdown
 4367: A7              AND     A                   
@@ -10970,8 +10972,8 @@ loc_5abb:
 5ABF: C9              RET                         
 
 ; coin-counter 2 pulse generator: turn queued coin pulses into a timed
-; strobe on the second coin-counter latch (LS259 bit4); twin of the coin-
-; counter 1 pulse generator
+; strobe on the second coin-counter latch (LS259 bit4); twin of the
+; coin-counter 1 pulse generator
 pulseCoinCounter2Latch:
 5AC0: 3A 26 88        LD      A,($8826)           ; {hard.workRam+26} the slot-two coin count
 5AC3: A7              AND     A                   ; test it
@@ -11662,8 +11664,8 @@ loc_5f90:
 5F9D: 06 06           LD      B,$06               ; six enemy records
 5F9F: 21 E0 8A        LD      HL,$8AE0            ; point at the first enemy record
 
-; one pass of the six-slot overlap scan: an empty slot (byte0==0) or non-
-; type-5 record (byte2!=5) advances to the next; otherwise measure the
+; one pass of the six-slot overlap scan: an empty slot (byte0==0) or
+; non-type-5 record (byte2!=5) advances to the next; otherwise measure the
 ; axis distances between the record's box and the target (X biased by the
 ; screen-flip sign) against per-axis windows (0x10/0x12 for hit type 3,
 ; else 8/8) — any axis outside advances, a full overlap of a type-3 record
@@ -13610,8 +13612,8 @@ queueDisplayCommandAndRebuildSpriteList:
 ; countdown-gated promoted-object commit: decrement the pending-object
 ; timer, and on underflow store each active record's value 6 bytes past
 ; its little-endian pointer, set play-state index := 4, then enqueue 5
-; help-clear display commands (0x06ab..0x06af) tailing into the display-
-; list rebuild
+; help-clear display commands (0x06ab..0x06af) tailing into the
+; display-list rebuild
 commitPromotedObjectsAndClearHelpScreenOnCountdown:
 6BB2: 21 5E 8D        LD      HL,$8D5E            ; point at the pending-object countdown
 6BB5: 35              DEC     (HL)                ; tick it
@@ -13958,8 +13960,8 @@ dispatchLevelIntroPhase:
 ; ---- $6DAA-$6DB7: jump table ----
 6DAA: B8 6D 59 6E 42 6F 5E 6F 9D 6F 32 70 5F 70
 
-; level-intro phase 0: run the shared per-frame sound run, pick a script-
-; timer word from introScriptTimerTable (indexed by min(7,
+; level-intro phase 0: run the shared per-frame sound run, pick a
+; script-timer word from introScriptTimerTable (indexed by min(7,
 ; roundCounter>>2)), seat it at launchScriptPtr, prime the intro delay,
 ; and advance the intro phase; when roundCounter bit2 is set, also run the
 ; 96-byte anti-tamper compare of tamperCheckBlock0ac8 vs its clone
@@ -14145,12 +14147,12 @@ loc_6ec9:
 6ED9: 34              INC     (HL)                ; advance it
 6EDA: C9              RET                         
 
-; phase-1 driver: run dispatchEnemyActorRecordState over the 14 enemy-
-; actor records (0x8ae0, stride 0x18); when the launch script (0x8f4a)
-; hits 0xff and all 3 projectile slots (0x8bea, stride 0x18) are idle, inc
-; intro phase (0x8f51), queue cmd 0x0635, force phase 4 + queue 0x0610 on
-; 3*(0x8f47)==(0x8f52) else queue 0x0608, set intro delay (0x8f48)=0x40,
-; clear 0x30 bytes at 0x8c90
+; phase-1 driver: run dispatchEnemyActorRecordState over the 14
+; enemy-actor records (0x8ae0, stride 0x18); when the launch script
+; (0x8f4a) hits 0xff and all 3 projectile slots (0x8bea, stride 0x18) are
+; idle, inc intro phase (0x8f51), queue cmd 0x0635, force phase 4 + queue
+; 0x0610 on 3*(0x8f47)==(0x8f52) else queue 0x0608, set intro delay
+; (0x8f48)=0x40, clear 0x30 bytes at 0x8c90
 drivePhase1RecordsThenCheckCompletion:
 6EDB: DD 21 E0 8A     LD      IX,$8AE0            ; point at the enemy table
 6EDF: 11 18 00        LD      DE,$0018            ; record stride
@@ -14525,8 +14527,8 @@ runEagleApproachPhaseFrame:
 
 ; eagle/arrow approach state machine: hold-gate, drive the aim flags and
 ; records-arrived sub-phase from the eagle X, and step the grid marker +
-; colour every eighth frame (delegating the grid-edge guard and phase-
-; reset epilogue)
+; colour every eighth frame (delegating the grid-edge guard and
+; phase-reset epilogue)
 advanceEagleApproachAndPaintGridMarker:
 71CE: 21 36 8F        LD      HL,$8F36            ; the wave hold timer
 71D1: 7E              LD      A,(HL)              ; read the inter-wave hold timer
@@ -14670,8 +14672,8 @@ advanceEaglePhaseAndClearAim:
 729E: 77              LD      (HL),A              ; zero the records-arrived count for the new phase
 729F: C9              RET                         
 
-; bonus phase 1 body: run the shared per-frame update, then the wave-
-; launch driver
+; bonus phase 1 body: run the shared per-frame update, then the
+; wave-launch driver
 runWaveLaunchPhaseFrame:
 72A0: CD D4 20        CALL    $20D4               ; {code.dispatchPerFrameActorUpdatePasses} run the shared per-frame world update first
 72A3: CD A7 72        CALL    $72A7               ; {code.driveEagleWavePerFrame} then drive the eagle wave-launch machine
@@ -14947,8 +14949,8 @@ dispatchSelfTestState:
 ; ---- $7448-$744D: jump table ----
 7448: 4E 74 17 75 5D 75
 
-; attract/self-test state 0: seed the display-list pointer pairs + sub-
-; phase tick, advance the self-test selector, and run the two-stage
+; attract/self-test state 0: seed the display-list pointer pairs +
+; sub-phase tick, advance the self-test selector, and run the two-stage
 ; program-signature check (abort to
 ; reinitRoundArenaAndPlayfieldIfImageIntact on a miss)
 seedDisplayListPointersAndVerifyRomSignature:
@@ -15004,9 +15006,9 @@ loc_7497:
 750A: FE 0A 38 02 C6 07 77 09 C9 32 00 A0 CD
 
 ; display/self-test dispatch state 1: run the display-list interpreter,
-; tick a mod-0x1c counter and a one-shot sub-phase, column-sum two video-
-; RAM strips as a HUD integrity check, and advance the selector to state 2
-; on a clean sum
+; tick a mod-0x1c counter and a one-shot sub-phase, column-sum two
+; video-RAM strips as a HUD integrity check, and advance the selector to
+; state 2 on a clean sum
 runDisplayListAndAdvanceToGameplay:
 7517: CD 81 43        CALL    $4381               ; {code.paintDisplayListRunToVram} paint the attract screen through the display-list interpreter
 751A: 21 B7 88        LD      HL,$88B7            
@@ -15288,8 +15290,8 @@ loc_76c7:
 76D2: 77              LD      (HL),A              ; paint the second cell
 76D3: C9              RET                         
 
-; Enemy-descent animation-script records (0xff-terminated, with back-
-; pointers) plus the two tile pairs the blink effect swaps between.
+; Enemy-descent animation-script records (0xff-terminated, with
+; back-pointers) plus the two tile pairs the blink effect swaps between.
 ; ---- $76D4-$76E9: enemy-descent anim script + blink tiles ----
 76D4: 45 0D 08 45 36 08 FF D4 76 C0 03 08 C0 09 08 FF
 76E4: DD 76 3F 46 46 3F
@@ -15776,9 +15778,9 @@ loc_79fc:
 7A07: C2 85 1A        JP      NZ,$1A85            ; {code.renderGaugeAndSetPlayStateForPlayer} high-byte miss -- soft divert into a gameplay routine
 7A0A: C9              RET                         
 
-; A checksum guard word followed by the attract message table: little-
-; endian ROM addresses of the on-screen strings and the string bytes
-; themselves.
+; A checksum guard word followed by the attract message table:
+; little-endian ROM addresses of the on-screen strings and the string
+; bytes themselves.
 ; ---- $7A0B-$7A5B: checksum word + attract message table ----
 7A0B: F8 24 8D 7A 9A 7A AE 7A BB 7A C8 7A D5 7A E2 7A
 7A1B: F2 7A 12 7B 2E 7B 3F 7B 53 7B 5A 7B 69 7B 7B 7B

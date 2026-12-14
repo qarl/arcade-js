@@ -1357,12 +1357,12 @@ loc_0556:
 
 ; attract-sequence arm (phase 1, sub-step 0, reached by rst-30 computed
 ; dispatch from dispatchSequencePhase1SubStepArm): fold the fixed 256-byte
-; run at 0x4AA0 into an eight-bit total and derail into the checksum-
-; failure landing 0x08FA on any total but 0xB8; otherwise set the pen
-; colour 0xAD0C to 5 and the stamp glyph 0xAD0B to the blank glyph 0xF1
-; (the glyph every era's pen pair already holds; nothing is plotted here),
-; re-arm the pen route via 0x01E1, then step the sequence sub-step 0x0F1A
-; -- twice when the pen colour already held 5
+; run at 0x4AA0 into an eight-bit total and derail into the
+; checksum-failure landing 0x08FA on any total but 0xB8; otherwise set the
+; pen colour 0xAD0C to 5 and the stamp glyph 0xAD0B to the blank glyph
+; 0xF1 (the glyph every era's pen pair already holds; nothing is plotted
+; here), re-arm the pen route via 0x01E1, then step the sequence sub-step
+; 0x0F1A -- twice when the pen colour already held 5
 armPenRouteInColour5ThenAdvanceStep:
 074B: 06 00           LD      B,$00               ; two hundred fifty-six program bytes to fold -- a zero count means the full round
 074D: 21 A0 4A        LD      HL,$4AA0            ; point at the program run to be checksummed
@@ -1484,8 +1484,8 @@ loc_07da:
 07E5: C9              RET                         
 
 ; one-credit push-start arm of the phase-2 sequence (entry 3 of
-; PHASE2_SUBSTEP_DISPATCH_TABLE 0x1806), run with a credit banked: re-
-; stamp the copyright strip, re-request the flashing copyright line,
+; PHASE2_SUBSTEP_DISPATCH_TABLE 0x1806), run with a credit banked:
+; re-stamp the copyright strip, re-request the flashing copyright line,
 ; sample one character cell (0xA61C) into a two-byte record (0xABFE), then
 ; read the IN0 mirror -- hand off to the one-player game start when
 ; 1-player start (bit 3) is held, return when the credit count at 0xA986
@@ -1553,9 +1553,9 @@ loc_0838:
 083B: 36 F1           LD      (HL),$F1            ; blank the cell past the end glyph
 083D: C9              RET                         
 
-; title/attract copyright-screen layout arm (entry 3 of the phase-1 sub-
-; step table at 0x1659): request the flashing copyright line, stamp the
-; copyright caption strip, post caption commands (command 1, arguments
+; title/attract copyright-screen layout arm (entry 3 of the phase-1
+; sub-step table at 0x1659): request the flashing copyright line, stamp
+; the copyright caption strip, post caption commands (command 1, arguments
 ; 0,1,3..7,20,21) to the command ring, then XOR-fold the 24-byte program
 ; block at 0x176A and step the sequence sub-step when the fold matches
 ; 0xC9, else transfer to the checksum-failure landing
@@ -1708,8 +1708,8 @@ loc_08df:
 ; ---- $0AFA-$0B05: caption record ----
 0AFA: 77 A6 13 ED DC A5 7D 34 F1 F1 F1 B9
 
-; stamp the four fixed pieces of the copyright caption into the display-
-; list shadow; it reads nothing, so re-stamping changes nothing
+; stamp the four fixed pieces of the copyright caption into the
+; display-list shadow; it reads nothing, so re-stamping changes nothing
 stampCopyrightStrip:
 0B06: FD 21 10 AA     LD      IY,$AA10            ; point at the strip's four display-list entries
 0B0A: 06 04           LD      B,$04               ; four pieces to lay
@@ -3319,13 +3319,13 @@ loc_13ba:
 ; with one byte, and hand the animation the step whose arm winds it up.
 ; The byte comes from one of two parallel cells — the same offset in each
 ; of the two per-player save blocks — chosen by the active-player index,
-; so it is a saved value rather than the live one. The block is twenty-
-; eight rows of twenty-seven cells: every row the driver leaves visible,
-; and all but five of the plane's thirty-two columns. When the picture is
-; turned round the painting runs from the far corner backwards, which
-; changes the ORDER the cells are touched in and not WHICH, so the two
-; directions leave the plane identical. A separate count is stepped down
-; by one on the way out
+; so it is a saved value rather than the live one. The block is
+; twenty-eight rows of twenty-seven cells: every row the driver leaves
+; visible, and all but five of the plane's thirty-two columns. When the
+; picture is turned round the painting runs from the far corner backwards,
+; which changes the ORDER the cells are touched in and not WHICH, so the
+; two directions leave the plane identical. A separate count is stepped
+; down by one on the way out
 floodColourPlaneWithSavedPlayerColour:
 13CC: 3E 05           LD      A,$05               ; value 5...
 13CE: 32 F0 A9        LD      ($A9F0),A           ; {hard.workRam+1F0} ...into the round-won animation step -- move on to step 5
@@ -3398,8 +3398,8 @@ loc_1411:
 ; through the same script bytes, so both halves change outward from the
 ; centre, and gather the column back); a terminator byte instead clears
 ; the countdown, sets the animation step (ROUND_WON_ANIMATION_STEP) to 2
-; and rewinds the script pointer one, ending early, and every non-
-; terminating call then decrements the countdown
+; and rewinds the script pointer one, ending early, and every
+; non-terminating call then decrements the countdown
 advanceScriptedCharPlaneBandTo2:
 142A: 3A F2 A9        LD      A,($A9F2)           ; {hard.workRam+1F2} read the pass countdown
 142D: CB 47           BIT     0,A                 ; which pass -- odd draws, even blanks
@@ -3487,16 +3487,16 @@ loc_14bd:
 14C1: 32 F2 A9        LD      ($A9F2),A           ; {hard.workRam+1F2} store it
 14C4: C9              RET                         
 
-; one frame of the second scripted character-plane band script in the sub-
-; step-14 band animation (steps 2-3 of stepRoundWonBandAnimation): bit 0
-; of its pass countdown alternates a blanking pass (fill two thirteen-cell
-; columns and six lead cells with the blank tile 0xF1) with a drawing pass
-; (restore the working column, step its shapes twice through the script,
-; lower six lead cells by the low bit of two script bytes, gather the
-; column back); a script byte with any bit above bit 0 instead clears the
-; countdown, sets the animation step to 4, requests two sounds, steps the
-; script cursor on and ends early; every other pass decrements the
-; countdown
+; one frame of the second scripted character-plane band script in the
+; sub-step-14 band animation (steps 2-3 of stepRoundWonBandAnimation): bit
+; 0 of its pass countdown alternates a blanking pass (fill two
+; thirteen-cell columns and six lead cells with the blank tile 0xF1) with
+; a drawing pass (restore the working column, step its shapes twice
+; through the script, lower six lead cells by the low bit of two script
+; bytes, gather the column back); a script byte with any bit above bit 0
+; instead clears the countdown, sets the animation step to 4, requests two
+; sounds, steps the script cursor on and ends early; every other pass
+; decrements the countdown
 advanceScriptedCharPlaneBandTo4:
 14C5: 3A F4 A9        LD      A,($A9F4)           ; {hard.workRam+1F4} read the pass countdown
 14C8: CB 47           BIT     0,A                 ; which pass -- odd draws, even blanks
@@ -3714,19 +3714,19 @@ dispatchSequencePhase0SubStepArm:
 ; ---- $15D8-$15E1: caption record 5 (cont.) ----
 15D8: 14 C4 FD 10 ED 77 68 D7 34 B9
 
-; the first arm of the sequence machine's outer phase zero: arm the whole-
-; plane wipe, then hand the inner index the step that actually runs that
-; wipe, then subtract a 256-byte block of the program image from the outer
-; phase and exclusive-or a fixed key into the difference. Neither number
-; lands as an immediate -- the inner index is read out of a program byte
-; that is the low half of an address inside an instruction, and the phase
-; is never assigned, only folded -- so it is a tamper test that CORRUPTS
-; the sequence rather than refusing to run. The dispatch that reaches it
-; masks with `and 0x03`, so arrival proves only that the phase is
-; congruent to zero modulo four, which is less than it looks like: 0x04,
-; 0x08 and 0x0C are not fixed points of the fold. That the phase is left
-; standing rests on the phase arriving here as 0, as it does in normal
-; running, and not on anything this arrival establishes
+; the first arm of the sequence machine's outer phase zero: arm the
+; whole-plane wipe, then hand the inner index the step that actually runs
+; that wipe, then subtract a 256-byte block of the program image from the
+; outer phase and exclusive-or a fixed key into the difference. Neither
+; number lands as an immediate -- the inner index is read out of a program
+; byte that is the low half of an address inside an instruction, and the
+; phase is never assigned, only folded -- so it is a tamper test that
+; CORRUPTS the sequence rather than refusing to run. The dispatch that
+; reaches it masks with `and 0x03`, so arrival proves only that the phase
+; is congruent to zero modulo four, which is less than it looks like:
+; 0x04, 0x08 and 0x0C are not fixed points of the fold. That the phase is
+; left standing rests on the phase arriving here as 0, as it does in
+; normal running, and not on anything this arrival establishes
 startTheWholePlaneWipeAndFoldAnImageBlockIntoThePhase:
 15E2: CD 9A 01        CALL    $019A               ; {code.armWholePlaneWipeThenDerailOnATamperedImage} arm the whole-plane wipe -- derailing if the image was altered
 15E5: 3A 49 17        LD      A,($1749)           ; {hard.rom+1749} read a program byte -- the low half of a call operand, so an edit moves it
@@ -3857,10 +3857,10 @@ loc_169c:
 
 ; life-start hold, run at every life start and not only a round's first,
 ; entry 5 of the phase-3 sub-step table at 0x0F29 (between the life-start
-; arm 0x0774 and the enemy-free lead-in 0x5694): each frame it subtract-
-; folds the 256-byte image block at 0x4D9F into SEQUENCE_PHASE and xors
-; 0xA2 (nets out on a genuine image), then flies the ship over the era
-; scenery with no enemy or collision service (a sprite-fixup pass,
+; arm 0x0774 and the enemy-free lead-in 0x5694): each frame it
+; subtract-folds the 256-byte image block at 0x4D9F into SEQUENCE_PHASE
+; and xors 0xA2 (nets out on a genuine image), then flies the ship over
+; the era scenery with no enemy or collision service (a sprite-fixup pass,
 ; dispatchPlayerFrameByState, a second sprite-fixup pass, then
 ; runSceneryForEra, closed by multiplexSpriteSlots). While
 ; ROUND_INTRO_PENDING is set, FRAME_TICK low nibble 0/5/10 repaints the
@@ -4204,8 +4204,8 @@ loc_1860:
 
 ; the two-credit copyright screen's await-start step: stamp the fixed
 ; copyright caption strip and flash its line, then dispatch on the two
-; start-button bits of IN0_MIRROR (0xA9AE) -- bit 4 tail-calls the two-
-; player start, bit 3 the one-player start (bit 4 wins when both are
+; start-button bits of IN0_MIRROR (0xA9AE) -- bit 4 tail-calls the
+; two-player start, bit 3 the one-player start (bit 4 wins when both are
 ; held), and with neither held it returns so the screen shows again
 stepTwoCreditCopyrightScreenAwaitingStart:
 188A: CD 06 0B        CALL    $0B06               ; {code.stampCopyrightStrip} redraw the fixed copyright caption strip
@@ -4461,10 +4461,10 @@ loc_19e9:
 
 ; reset the whole playfield at every life start (a new round or a restart
 ; after a death): clear scroll/control cells, seat the ship sprite + shot
-; slots, retire particular object slots (hold/shared-
-; cooldown/cooldown/sub-pixel variants), free and renumber every object
-; slot, clear four sprite entries, seat the era scenery band via
-; seatEraSceneryCodesThenSetAttributesAndRunScenery, then scatter one
+; slots, retire particular object slots
+; (hold/shared-cooldown/cooldown/sub-pixel variants), free and renumber
+; every object slot, clear four sprite entries, seat the era scenery band
+; via seatEraSceneryCodesThenSetAttributesAndRunScenery, then scatter one
 ; 10-byte record, selected by era and ERA_RUNG (0xacc0), from the 0x1B04
 ; word table into the spawner and launcher settings cells
 resetPlayfieldForLifeStart:
@@ -5544,10 +5544,10 @@ loc_2766:
 ; one, to the picture-enable latch 0xC308 (0xA9EB=0x96); in the attract
 ; demo (flag clear) it cycles the 1..3 attract stage counter at 0xA9D0
 ; into player one's era and round, reseeds the random register, clears
-; 0xAA80-0xAADF and 0xA800-0xA97F, loads difficulty record 2, SUB-
-; checksums 256 bytes at 0x3310 into 0xA9AB (xor 0x90) and fills the enemy
-; aim-coordinate block 0xAC74-0xAC83 with 0x80 (0xA9EB=0x5A); both arms
-; tail-advance the sequence sub-step
+; 0xAA80-0xAADF and 0xA800-0xA97F, loads difficulty record 2,
+; SUB-checksums 256 bytes at 0x3310 into 0xA9AB (xor 0x90) and fills the
+; enemy aim-coordinate block 0xAC74-0xAC83 with 0x80 (0xA9EB=0x5A); both
+; arms tail-advance the sequence sub-step
 armNewGameThenStepSequence:
 27B1: CD 34 58        CALL    $5834               ; {code.requestGameStartSound} ask for the game-start sound
 27B4: 3E 78           LD      A,$78               
@@ -5863,8 +5863,8 @@ loc_2993:
 ; era-3 per-object-slot step, dispatched on the slot's lifecycle byte at
 ; ix+0: idle does nothing; a live slot (0xff) is steered and flown a step,
 ; then either retired at the line or given a shot attempt, dressed, and
-; given an era-weapon launch attempt; 0xfe runs a held slot's release-
-; delay countdown; a lower value is a death-countdown step
+; given an era-weapon launch attempt; 0xfe runs a held slot's
+; release-delay countdown; a lower value is a death-countdown step
 serviceEra3EnemyCraftSlot:
 29B0: DD 7E 00        LD      A,(IX+$00)          ; read the slot's lifecycle byte
 29B3: A7              AND     A                   ; is the slot free?
@@ -6090,8 +6090,8 @@ animateSelectedShapeCycle:
 2B51: C9              RET                         
 
 ; count a held object's release delay down and, when it expires, step its
-; state code to the live one and set the delay byte to 0x80, a released-
-; from-hold mark
+; state code to the live one and set the delay byte to 0x80, a
+; released-from-hold mark
 releaseHeldObject:
 2B52: DD 35 0E        DEC     (IX+$0E)            ; count the release delay down one
 2B55: 28 01           JR      Z,$2B58             ; {code.loc_2b58} reached zero: release it
@@ -7177,8 +7177,8 @@ loc_333c:
 ; cell as a tamper tripwire (net-zero on a genuine image), then seat the
 ; caption pen (glyph 0xAD0B / colour 0xAD0C, and the active player's save
 ; block) from a two-byte glyph/colour record indexed by that player's era;
-; steps the sub-step an extra time if the pen colour was unchanged, re-
-; arms the pen route, then steps the sub-step again as a tail
+; steps the sub-step an extra time if the pen colour was unchanged,
+; re-arms the pen route, then steps the sub-step again as a tail
 seatCaptionPenFromEraFoldingTamperIntoPhase:
 335E: 3A AB A9        LD      A,($A9AB)           ; {hard.workRam+1AB} read the sequence-phase cell -- the tamper accumulator
 3361: 21 8C 17        LD      HL,$178C            ; point at the image block to fold
@@ -7839,10 +7839,10 @@ flyBomberThenTryAimedShot:
 ; advance one hit-soaking object: while BOMBER_HITS_TO_ABSORB (0xa8dc) is
 ; left, spend one, force the record head live (0xff) and re-request its
 ; sound pair before the ordinary two-tile move; once none is left to
-; absorb, run the record head down (capped at 0x61) toward a retire-and-
-; hold at 0, drift it with the world scroll, and at head 0x40 post a
-; command / on 8-step boundaries above 0x40 reseat the sprite shape from
-; the 0x3c09 table
+; absorb, run the record head down (capped at 0x61) toward a
+; retire-and-hold at 0, drift it with the world scroll, and at head 0x40
+; post a command / on 8-step boundaries above 0x40 reseat the sprite shape
+; from the 0x3c09 table
 advanceHitSoakingObjectThenAnimateDeath:
 3B94: 3D              DEC     A                   ; recover the record head byte
 3B95: 4F              LD      C,A                 
@@ -8547,8 +8547,8 @@ sweepObjectSlotBankByHead:
 ; run that slot's shape-cycle service, then stride on (record cursor
 ; +0x10, sprite cursor +2 per slot, count bounding the pass) and route
 ; each following slot by its marker byte -- skip an empty (0x00) slot, fly
-; a ballistic (0xFF) slot a step, and service any other marker's shape-
-; cycle
+; a ballistic (0xFF) slot a step, and service any other marker's
+; shape-cycle
 sweepObjectSlotBankServicingFirstSlot:
 4008: CD 6C 40        CALL    $406C               ; {code.runOneShotAnimatedObjectSlot} service this slot's shape-cycle
 
@@ -8786,10 +8786,10 @@ loc_412b:
 4138: D0              RET     NC                  ; no: keep it in play
 4139: C3 AB 40        JP      $40AB               ; {code.retireSlot} yes: retire the slot
 
-; advance one countdown-driven object per round-engine pass: re-
-; stamp+sound at the reset cap, drift with world scroll, decrement, retire
-; the slot at zero, else animate the sprite from an era-selected frame
-; table above the window floor
+; advance one countdown-driven object per round-engine pass:
+; re-stamp+sound at the reset cap, drift with world scroll, decrement,
+; retire the slot at zero, else animate the sprite from an era-selected
+; frame table above the window floor
 stepDriftingCountdownObjectByEraFrames:
 413C: DD 7E 00        LD      A,(IX+$00)          ; read the object's countdown
 413F: FE 3C           CP      $3C                 ; at or above the reset mark (60)?
@@ -8969,16 +8969,16 @@ loc_423d:
 423F: DD 77 02        LD      (IX+$02),A          ; store the new heading
 4242: C9              RET                         
 
-; on this object's turn of the eight-frame FRAME_TICK cycle, once the era-
-; weapon launch cooldown (0xA8F4, shared with the era-1 bomber's shot) has
-; expired, walk the era-object bank for a free slot, stash its
+; on this object's turn of the eight-frame FRAME_TICK cycle, once the
+; era-weapon launch cooldown (0xA8F4, shared with the era-1 bomber's shot)
+; has expired, walk the era-object bank for a free slot, stash its
 ; record/entry pointers at 0xA991/0xA993, and if the launching craft lies
 ; outside the launch window (half-width 0xA8D6) round the player's pinned
 ; position (native Y 0x78, native X 0x84) on either axis hand the caller's
-; facing (C=IX+0x02) to the era-0 aim launcher (0x429C) or the heading-
-; follows launcher (0x42B7); a turn that finds the cooldown still running
-; spends one from it and returns before the slot walk, and a craft inside
-; the window on both axes returns without launching
+; facing (C=IX+0x02) to the era-0 aim launcher (0x429C) or the
+; heading-follows launcher (0x42B7); a turn that finds the cooldown still
+; running spends one from it and returns before the slot walk, and a craft
+; inside the window on both axes returns without launching
 launchAttackerIntoFreeSlot:
 4243: 3A 80 A9        LD      A,($A980)           ; {hard.workRam+180} read the frame counter
 4246: E6 07           AND     $07                 ; keep its low three bits -- which of the eight frames of the FRAME_TICK cycle this is
@@ -9241,22 +9241,23 @@ loc_43e9:
 ; its record MOTHER_SHIP_STATE (0xA8A0) with its sprite pair at
 ; MOTHER_SHIP_ENTRY (0xAA24). Head 0x00 (idle): count the delay at +0x0E
 ; down, and once it is spent and ROUND_TRANSITION_HOLD is clear, launch
-; the ship at a position chosen from PLAYER_HEADING, raising its hits-to-
-; absorb (+0x04) to 5 if below 6 and requesting the era's sound. Head 0xFF
-; (live): move both tiles by the ship's velocity and the world scroll,
-; dress them for the heading or retire the ship at the field edge, and
-; while BANK_LAUNCH_COOLDOWN is spent and a tile is on screen but outside
-; the near band around the player, fire an aimed shot into the first free
-; of the shot slots 0xA830/0xA840 and re-arm the cooldown. Any other head
-; is a hit (0xF0, written by the collision sweep) or a dying step: while
-; +0x04 holds hits one is spent and the ship goes back to live; otherwise,
-; at head 0xEF it sweeps the fifteen object records (record k, if live,
-; takes the dying code 0x14+10k and scores 200; a record at 0xFE is freed
-; to 0), holds the round (ROUND_TRANSITION_HOLD=0xFE) and restarts the
-; head at 0xE4, then counts the wreck down through its wreck shapes, at
-; 0xB4 sets one fixed shape pair (0xFE/0xFD, attribute 0x6C) and posts the
-; 3,000-point award, at 0x5A hides its sprites, and at 0 goes idle and
-; raises ROUND_TRANSITION_HOLD to 0xFF
+; the ship at a position chosen from PLAYER_HEADING, raising its
+; hits-to-absorb (+0x04) to 5 if below 6 and requesting the era's sound.
+; Head 0xFF (live): move both tiles by the ship's velocity and the world
+; scroll, dress them for the heading or retire the ship at the field edge,
+; and while BANK_LAUNCH_COOLDOWN is spent and a tile is on screen but
+; outside the near band around the player, fire an aimed shot into the
+; first free of the shot slots 0xA830/0xA840 and re-arm the cooldown. Any
+; other head is a hit (0xF0, written by the collision sweep) or a dying
+; step: while +0x04 holds hits one is spent and the ship goes back to
+; live; otherwise, at head 0xEF it sweeps the fifteen object records
+; (record k, if live, takes the dying code 0x14+10k and scores 200; a
+; record at 0xFE is freed to 0), holds the round
+; (ROUND_TRANSITION_HOLD=0xFE) and restarts the head at 0xE4, then counts
+; the wreck down through its wreck shapes, at 0xB4 sets one fixed shape
+; pair (0xFE/0xFD, attribute 0x6C) and posts the 3,000-point award, at
+; 0x5A hides its sprites, and at 0 goes idle and raises
+; ROUND_TRANSITION_HOLD to 0xFF
 loc_43f0:
 43F0: DD 21 A0 A8     LD      IX,$A8A0            ; point at the mother-ship record
 43F4: FD 21 24 AA     LD      IY,$AA24            ; and its sprite entry
@@ -9493,9 +9494,9 @@ loc_4594:
 ; PTS."): destination cell $A716, colour byte $13, twenty glyphs and the
 ; $B9 terminator at $45B2. It is also the landing of the "wrong-glyph"
 ; derail ($1772) and the witness-copy derail ($4660), the only transfers
-; to it; there the bytes run as register churn, undefined NOPs, stack-
-; misaligning POPs and a carry-gated call into the life-loss handover. The
-; Mother-Ship wreck countdown proper starts at $45B3.
+; to it; there the bytes run as register churn, undefined NOPs,
+; stack-misaligning POPs and a carry-gated call into the life-loss
+; handover. The Mother-Ship wreck countdown proper starts at $45B3.
 derailIntoMotherShipWreckCountdown:
 ; ---- $459B-$45B2: caption record 17 (misaligned anti-tamper entry) ----
 459B: 16 A7 13 96 ED DC F1 8C 68 3B 0D ED F1 9B 13 13
@@ -9800,13 +9801,14 @@ loc_4795:
 ; per-pass manager of the single parachutist slot (record 0xa8f0, sprite
 ; 0xaa2e): idle in era 4, else branch on the slot's state byte — free
 ; spawns it at the edge ahead (only while MOTHER_SHIP_ARMED is clear, on
-; passes with FRAME_TICK odd, once the +0x0E countdown runs out), in-
-; flight (0xff) flies it and retires it once it reaches a retire line else
-; steps its shape from the frame tick, and any other value first drifts it
-; with the world, then 0x10 posts its bonus, >=0x3c shows its award, and
-; any lower value counts down and retires it at zero; the parachutist
-; rescue object (canopy, and a bonus rising 1,000, 2,000, 3,000, 4,000,
-; then 5,000 with each rescue in a life), removed by a negative control
+; passes with FRAME_TICK odd, once the +0x0E countdown runs out),
+; in-flight (0xff) flies it and retires it once it reaches a retire line
+; else steps its shape from the frame tick, and any other value first
+; drifts it with the world, then 0x10 posts its bonus, >=0x3c shows its
+; award, and any lower value counts down and retires it at zero; the
+; parachutist rescue object (canopy, and a bonus rising 1,000, 2,000,
+; 3,000, 4,000, then 5,000 with each rescue in a life), removed by a
+; negative control
 runParachutistSlot:
 47B3: 3A 04 AD        LD      A,($AD04)           ; {hard.workRam+504} read the era index
 47B6: FE 04           CP      $04                 ; the final era, which has no parachutist?
@@ -10033,9 +10035,9 @@ meterCoinageTowardCreditOnEdge:
 ; blip the coin sound, bump the tally, add a unit to the coins-inserted
 ; accumulator; once it passes the coinage threshold (coins-per-credit high
 ; nibble, credits awarded low) carry the overshoot forward and, unless the
-; free-play flag (FREE_PLAY) is set, add the low nibble to the packed-
-; decimal credit count (saturated at 99) and repaint its panel; either
-; overshoot path then pulses the mechanical coin counter
+; free-play flag (FREE_PLAY) is set, add the low nibble to the
+; packed-decimal credit count (saturated at 99) and repaint its panel;
+; either overshoot path then pulses the mechanical coin counter
 tallyCoinSlot1AndAwardCredit:
 4941: 3A AE A9        LD      A,($A9AE)           ; {hard.workRam+1AE} read the input port's inverted copy
 4944: 21 C7 A9        LD      HL,$A9C7            ; point at coin slot 1's debounce shift register
@@ -10088,9 +10090,10 @@ loc_4981:
 4981: CD FB 4A        CALL    $4AFB               ; {code.paintCreditCountPanel} repaint the credit panel
 
 ; drive coin slot 1's mechanical counter through one pulse for each coin
-; the machine still owes it -- energise the line, release it at the half-
-; way count, and take one off the debt as the pulse ends -- so a debt of
-; two comes out as two separate pulses; with nothing owed it does nothing
+; the machine still owes it -- energise the line, release it at the
+; half-way count, and take one off the debt as the pulse ends -- so a debt
+; of two comes out as two separate pulses; with nothing owed it does
+; nothing
 pulseSlot1CoinCounter:
 4984: 3A 81 A9        LD      A,($A981)           ; {hard.workRam+181} read how many coins slot 1 still owes its mechanical counter
 4987: A7              AND     A                   
@@ -10154,9 +10157,10 @@ loc_49ca:
 49D3: C3 EB 32        JP      $32EB               ; {code.petWatchdogThroughStartupDelayThenStartMachine} either way, on into the startup delay and then the foreground loop -- this does not return
 
 ; drive coin slot 2's mechanical counter through one pulse for each coin
-; the machine still owes it -- energise the line, release it at the half-
-; way count, and take one off the debt as the pulse ends -- so a debt of
-; two comes out as two separate pulses; with nothing owed it does nothing
+; the machine still owes it -- energise the line, release it at the
+; half-way count, and take one off the debt as the pulse ends -- so a debt
+; of two comes out as two separate pulses; with nothing owed it does
+; nothing
 pulseSlot2CoinCounter:
 49D6: 3A 82 A9        LD      A,($A982)           ; {hard.workRam+182} read how many coins slot 2 still owes its mechanical counter
 49D9: A7              AND     A                   
@@ -10197,8 +10201,8 @@ loc_49f5:
 49FA: EE A6 14 A5 3B 87 F1 DC D7 BF F1 DC C4 FD ED F1
 4A0A: 7D A5 38 34 B9
 
-; set up the band animation a won round plays between eras (sequence sub-
-; step 13): stock the control block at ROUND_WON_ANIMATION_STEP
+; set up the band animation a won round plays between eras (sequence
+; sub-step 13): stock the control block at ROUND_WON_ANIMATION_STEP
 ; 0xA9F0-0xA9F8, all but 0xA9F5 (step 0 from ROM 0x3213, flash tick 0,
 ; both band pass countdowns 0xFF, colour-cycle countdown 4, colour-flood
 ; countdown 8, band-script cursor aimed at 0x56F1), seed the character
@@ -10932,9 +10936,9 @@ paintGlyphOverBlankInColourThenStepCursor:
 ; once per mark. Only while PLAY_ACTIVE is set; bit 0 of the settings byte
 ; at 0xA9C3 picks the mark table at ROM 0x4E1B or 0x4E30, and cpir looks
 ; for an EXACT match on the top byte of the active player's packed-decimal
-; score (0xAD35 or 0xAD38 by ACTIVE_PLAYER). Bit 0 of 0xAD03 makes it one-
-; shot: a match with the bit already set does nothing, and the first non-
-; matching call clears it. A fresh match sets the bit, increments
+; score (0xAD35 or 0xAD38 by ACTIVE_PLAYER). Bit 0 of 0xAD03 makes it
+; one-shot: a match with the bit already set does nothing, and the first
+; non-matching call clears it. A fresh match sets the bit, increments
 ; LIVES_REMAINING, posts ring command 5 with the count from before the
 ; increment, and tail-jumps into requestBonusLifeSound. Called once per
 ; pass of serviceRoundThenResolvePlayerState
@@ -11053,9 +11057,9 @@ loc_4e97:
 
 ; split one round-engine pass's collision work by frame parity: on odd
 ; frames run the shot-vs-target sweeps
-; (dispatchShotSweepByMotherShipArmed); on even frames run the player-
-; shots-vs-bomber sweep (markEra1BomberAndShotHitByShots) and then the
-; player-vs-object collision chain, adding the mother-ship mutual-kill
+; (dispatchShotSweepByMotherShipArmed); on even frames run the
+; player-shots-vs-bomber sweep (markEra1BomberAndShotHitByShots) and then
+; the player-vs-object collision chain, adding the mother-ship mutual-kill
 ; check (destroyPlayerAndMotherShipOnContactByEra) only while the mother
 ; ship is armed
 splitCollisionWorkByFrameParity:
@@ -11108,12 +11112,12 @@ loc_4f02:
 
 ; era-4 (ERA_INDEX 0xad04=4) collision dispatch for one round-engine pass,
 ; split by frame parity (FRAME_TICK 0xa980), reached only as
-; dispatchCollisionPassByEra's era-4 tail: even frames run the player-vs-
-; object collision-and-destruction pass at 0x4E63; odd frames stage one
-; shot-vs-target sweep over the object-slot run at 0xa810/0xaa12 (six
-; shots, box l=7/h=0x0f), restaging the shared body's two reload cursors
-; 0xa991/0xa993 first -- while MOTHER_SHIP_ARMED (0xad0d) is set the run
-; is nine long and the shot-vs-Mother-Ship sweep
+; dispatchCollisionPassByEra's era-4 tail: even frames run the
+; player-vs-object collision-and-destruction pass at 0x4E63; odd frames
+; stage one shot-vs-target sweep over the object-slot run at 0xa810/0xaa12
+; (six shots, box l=7/h=0x0f), restaging the shared body's two reload
+; cursors 0xa991/0xa993 first -- while MOTHER_SHIP_ARMED (0xad0d) is set
+; the run is nine long and the shot-vs-Mother-Ship sweep
 ; markMotherShipAndShotHitByShots (0x4fe0) follows, while clear the run is
 ; eleven long and none does
 dispatchEra4CollisionByFrameParity:
@@ -11353,12 +11357,12 @@ destroyPlayerAndBomberOnContact:
 50AE: C3 DE 51        JP      $51DE               ; {code.postChainedHitScore} post the chained hit score
 
 ; select the collision box for the mutual kill of the player and one fixed
-; two-slot target by ERA_INDEX: eras 0 and 4 transfer to the wider first-
-; axis check (destroyPlayerAndMotherShipOnContact), the rest run the same
-; destruction inline with a narrower first-axis window; when both are live
-; and their coordinates fall in the box, mark both destroyed, zero the
-; Mother-Ship's hits-to-absorb count at record +0x04, and tail-post the
-; chained hit score
+; two-slot target by ERA_INDEX: eras 0 and 4 transfer to the wider
+; first-axis check (destroyPlayerAndMotherShipOnContact), the rest run the
+; same destruction inline with a narrower first-axis window; when both are
+; live and their coordinates fall in the box, mark both destroyed, zero
+; the Mother-Ship's hits-to-absorb count at record +0x04, and tail-post
+; the chained hit score
 destroyPlayerAndMotherShipOnContactByEra:
 50B1: 3A 04 AD        LD      A,($AD04)           ; {hard.workRam+504} read the era index
 50B4: A7              AND     A                   ; era 0?
@@ -12180,9 +12184,9 @@ requestOneShotCountdownSound:
 ; dispatch runs only the player-side services: sprite fixup, the player
 ; frame (dispatchPlayerFrameByState), sprite fixup again, the era scenery
 ; (runSceneryForEra), the player shots (fireAndSweepPlayerShots) and the
-; sprite multiplex. No enemy-wave, object-slot, collision or round-
-; resolution service runs, so the ship flies and fires over a field whose
-; object slots were retired by the life-start reset. It then counts
+; sprite multiplex. No enemy-wave, object-slot, collision or
+; round-resolution service runs, so the ship flies and fires over a field
+; whose object slots were retired by the life-start reset. It then counts
 ; SEQUENCE_DELAY down once per dispatch, with no frame-parity gate, and
 ; returns while the delay is nonzero. On expiry it steps the sub-step into
 ; the round engine. Both ends subtract-fold a 256-byte program block into

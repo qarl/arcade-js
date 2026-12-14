@@ -57,6 +57,9 @@ PATTERNS = [
         r"\bgoldens?\b|\b\d+\s+transitions\b|\b\d+\s+trans\b|\bdistinct=\d|\bgwtrace\b"
         r"|\bat f\d{2,}\b|\(f\d{2,}\b|\bwas mis-?named\b|\battract\+play\b"
         r"|\((?:gameplay|play|attract|static)\b(?:\s+(?:0x|\d)|\s*:)", re.I)),
+    # The port's register-ABI slots ("LIVE-OUT: memory-only", "live-in HL"), not facts about the ROM.
+    ("port register-ABI vocabulary (memory-only / live-in / live-out)", re.compile(
+        r"\b(?:memory|io)-only\b|\blive-?in\b|\blive-?out\b", re.I)),
     ("T-state / cycle-timing modelling", re.compile(r"\bT-?states?\b|\bt-?cycles?\b|\bwait\s?states?\b(?!.*\bpaces?\b)", re.I)),
     # Our own documents: the map, the outside-in notes, the names registry and its debt files.
     ("port document citation (mechanisms.md / names.js / ...)", re.compile(
@@ -179,6 +182,8 @@ def selftest():
         "9999\t(gameplay: 0->1 at f362 (game start), 1->0 at f4324 (game over))",
         "9999\tresets to 0 at phase exhaustion (f3778)",
         "9999\t(attract+play: ramps 0->5 then drains -- confirms lane count)",
+        "9999\tclear the frog block. Memory-only",
+        "9999\tLive-in D/C/E, the row and value",
         "9999\t(gameplay 0x20 then slow decrement) stage countdown",
         "9999\t(play: counts up 0..6 per stage then resets) arrival counter",
         "9999\tthe port instead calls the advance step directly",

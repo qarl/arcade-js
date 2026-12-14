@@ -365,7 +365,7 @@ advanceRecordTotals:
 01E3: C9              RET                         
 
 ; preset the copy count to 0xc0, then initWorkRam blockCopies the ROM
-; template WORKRAM_INIT_IMAGE into the work-RAM base; memory-only
+; template WORKRAM_INIT_IMAGE into the work-RAM base
 seedWorkRamImage:
 01E4: 06 C0           MVI     B,$C0               ; set the copy length to 0xc0 (192) bytes -- then fall into the work-RAM stamper
 
@@ -403,35 +403,35 @@ loc_01fd:
 0208: C9              RET                         
 
 ; force save mode (A=1), then saveOrRestorePlayer1Shields captures the
-; four player-1 shields into PLAYER1_SHIELD_BUFFER; memory-only
+; four player-1 shields into PLAYER1_SHIELD_BUFFER
 savePlayer1Shields:
 0209: 3E 01           MVI     A,$01               ; select save mode -- 1 = capture the on-screen shields
 020B: C3 1B 02        JMP     $021B               ; run player 1's shield save/restore
 
 ; force save mode (A=1), then saveOrRestorePlayer2Shields captures the
-; four player-2 shields into PLAYER2_SHIELD_BUFFER; memory-only
+; four player-2 shields into PLAYER2_SHIELD_BUFFER
 savePlayer2Shields:
 020E: 3E 01           MVI     A,$01               ; select save mode -- 1 = capture the on-screen shields
 0210: C3 14 02        JMP     $0214               ; run player 2's shield save/restore
 
 ; force restore mode (A=0), then saveOrRestorePlayer2Shields OR-blits the
-; player-2 shields back from PLAYER2_SHIELD_BUFFER; memory-only
+; player-2 shields back from PLAYER2_SHIELD_BUFFER
 restorePlayer2Shields:
 0213: AF              XRA     A                   ; select restore mode -- 0 = paint the saved shields back -- then fall into player 2's shield body
 
 ; seat DE=PLAYER2_SHIELD_BUFFER, then drawOrSaveShields saves-or-restores
-; the four player-2 shield blocks per the caller's mode; memory-only
+; the four player-2 shield blocks per the caller's mode
 saveOrRestorePlayer2Shields:
 0214: 11 42 22        LXI     D,$2242             ; point at player 2's shield backup buffer ($2242)
 0217: C3 1E 02        JMP     $021E               ; run the shared four-block shield save/restore
 
 ; force restore mode (A=0), then saveOrRestorePlayer1Shields OR-blits the
-; player-1 shields back from PLAYER1_SHIELD_BUFFER; memory-only
+; player-1 shields back from PLAYER1_SHIELD_BUFFER
 restorePlayer1Shields:
 021A: AF              XRA     A                   ; select restore mode -- 0 = paint the saved shields back -- then fall into player 1's shield body
 
 ; seat DE=PLAYER1_SHIELD_BUFFER, then drawOrSaveShields saves-or-restores
-; the four player-1 shield blocks per the caller's mode; memory-only
+; the four player-1 shield blocks per the caller's mode
 saveOrRestorePlayer1Shields:
 021B: 11 42 21        LXI     D,$2142             ; point at player 1's shield backup buffer, then run the shared save/restore body
 
@@ -1975,9 +1975,9 @@ loc_0b83:
 0B83: CD 59 0A        CALL    $0A59               ; {code.isArmTriggerSet} poll the arm trigger again
 0B86: C2 83 0B        JNZ     $0B83               ; spin here until the round-state trigger settles before teardown
 
-; attract round teardown: credit/high-score panel + typed script + ISR-
-; handshaked reveal (runHandshakedAttractAnim), flip SCREEN_MODE_TOGGLE
-; 0x20ec, tail-jmp enterAttractCycle
+; attract round teardown: credit/high-score panel + typed script +
+; ISR-handshaked reveal (runHandshakedAttractAnim), flip
+; SCREEN_MODE_TOGGLE 0x20ec, tail-jmp enterAttractCycle
 finishAttractCycle:
 0B89: AF              XRA     A                   
 0B8A: 32 C1 20        STA     $20C1               ; clear the per-frame task bitfield -- nothing queued during teardown
@@ -2443,8 +2443,8 @@ clearShotHitAndSilence:
 ; ---- $1553-$1553: data ----
 1553: 00
 
-; count in C the 0x10 steps that lift A to/above threshold H (pre-
-; normalizing a negative A via normalizeUpBySteps)
+; count in C the 0x10 steps that lift A to/above threshold H
+; (pre-normalizing a negative A via normalizeUpBySteps)
 countStepsToThreshold:
 1554: 0E 00           MVI     C,$00               ; zero the grid-step counter
 1556: BC              CMP     H                   ; compare the coordinate against the threshold
@@ -3291,8 +3291,8 @@ storeGameActive:
 19D3: 32 E9 20        STA     $20E9               ; store the accumulator into the game-active flag
 19D6: C9              RET                         
 
-; store 0 -> GAME_ACTIVE (shared tail storeGameActive); clear the game-
-; active flag
+; store 0 -> GAME_ACTIVE (shared tail storeGameActive); clear the
+; game-active flag
 clearGameActive:
 19D7: AF              XRA     A                   ; clear the accumulator to 0 to drop the game-active flag
 19D8: C3 D3 19        JMP     $19D3               ; write it through the shared flag store at $19d3

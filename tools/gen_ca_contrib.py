@@ -92,6 +92,44 @@ def _camel_consts(t):
                   lambda m: camel(m.group(0)) if m.group(0) in CAMEL_CONSTS else m.group(0), t)
 
 
+def _wrap(text, width):
+    """Wrap prose without breaking a hyphenated word across lines."""
+    return textwrap.wrap(text, width, break_on_hyphens=False, break_long_words=False)
+
+
+def _port_vocab(s):
+    """Rewrite the port's register-ABI vocabulary as ROM facts: "Live-in X" -> "takes X as input", "is the X
+    live-in" -> "is passed in X", and drop "memory-only"/"IO-only" (the port's LIVE-OUT slot). A form not
+    covered is left as is, and the leak scan then rejects the page."""
+    if not re.search(r"memory-only|io-only|live-in", s, re.I):
+        return s
+    reg = r"[A-Z]{1,2}"
+    s = re.sub(r"\bis\s+the\s+(%s)\s+live-in\b" % reg, r"is passed in \1", s)
+    s = re.sub(r"\bis\s+the\s+live-in\b", "is passed in by the caller", s)
+    s = re.sub(r"\bLive-in\s+HL\s*\+\s*carry\b", "Takes HL and the carry flag as input", s)
+    s = re.sub(r"\bLive-in\s+((?:%s\s+[a-z]+\s*/\s*)+%s\s+[a-z]+)" % (reg, reg),
+               lambda m: "Takes " + _reg_roles(m.group(1)) + " as inputs", s)
+    s = re.sub(r"\bLive-in\s+(%s(?:\s*/\s*%s)*)" % (reg, reg), lambda m: "Takes " + m.group(1) + " as input", s)
+    s = re.sub(r"(?<!\bthe )\b(%s(?:\s*/\s*%s)*)\s+live-in\b" % (reg, reg), lambda m: "takes " + m.group(1) + " as input", s)
+    s = re.sub(r"\bNo live-in\b\s*[;,]?\s*", "", s)
+    s = re.sub(r"[;,]\s*live-in(?=[;,.]|$)", "", s, flags=re.I)
+    s = re.sub(r"\s*\(?\b(?:memory|io)-only(?:\s+live-out)?\b\)?(?:\s*\(VRAM\))?", "#MO#", s, flags=re.I)
+    s = re.sub(r"[;,]\s*#MO#\.?\s*(?=[.;]|$)", "", s)
+    s = re.sub(r"\.\s*#MO#\.?\s*$", ".", s)
+    s = s.replace("#MO#", "")
+    s = re.sub(r"\s+([;,])", r"\1", s)
+    s = re.sub(r"\s+\.$", ".", s).strip()
+    s = re.sub(r"(^|[.!?]\s+)takes\b", lambda m: m.group(1) + "Takes", s)
+    return "" if s == "." else s
+
+
+def _reg_roles(spec):
+    """ "DE source / B rows / C columns" -> "DE (source), B (rows) and C (columns)"."""
+    parts = [p.strip().split(None, 1) for p in spec.split("/")]
+    items = ["%s (%s)" % (r, role) for r, role in parts]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _role_header(rn):
     """True when routine (name, role, cert) `rn` gets a role header above its label."""
     return bool(rn) and bool(rn[1]) and (
@@ -99,7 +137,9 @@ def _role_header(rn):
 
 
 def _has_cruft(s):
-    return any(rx.search(s) for _label, rx in ca_cruft_gate.patterns_for(GAME))
+    # The register-ABI words are rewritten by _port_vocab, not stripped: a sentence naming its input
+    # registers is a game fact once reworded.
+    return any(rx.search(s) for label, rx in ca_cruft_gate.patterns_for(GAME) if not label.startswith("port register-ABI"))
 
 
 def _drop_cruft_parens(s, keep_if=None):
@@ -651,7 +691,7 @@ def clean_desc(text, upper_name=None):
     # as the self-preamble; render it as prose (`(0xADDR): gloss`) so no `(hex) —`
     # survives to read as a leaked preamble.
     s = re.sub(r"(\(0x[0-9a-fA-F]+\))\s*[—–]\s+", r"\1: ", s)
-    return s.strip()
+    return _port_vocab(s.strip())
 
 
 def strip_marker(st):
@@ -850,7 +890,7 @@ def clean_role(text):
     t = re.sub(r"\s+", " ", t).strip()     # single-line before grounding strip's end-anchors
     if _has_cruft(t):
         t = _drop_cruft_parens(t, _grounding_cleans)  # evidence parentheticals go whole (see clean_desc)
-    return _camel_consts(_address_consts(strip_process(strip_grounding(t))))
+    return _port_vocab(_camel_consts(_address_consts(strip_process(strip_grounding(t)))))
 
 
 def _address_consts(t):
@@ -876,7 +916,7 @@ def build_notes(gdir):
         for ln in open(path).read().split("\n"):
             a, tab, txt = ln.partition("\t")
             if tab and re.fullmatch(r"[0-9a-fA-F]{4}", a.strip()) and txt.strip():
-                notes[int(a.strip(), 16)] = txt.strip()
+                notes[int(a.strip(), 16)] = _port_vocab(txt.strip())
     return notes
 
 
@@ -888,7 +928,7 @@ def build_ram_descs(gdir):
         for ln in open(path).read().split("\n"):
             a, tab, txt = ln.partition("\t")
             if tab and re.fullmatch(r"[0-9a-fA-F]{4}", a.strip()) and txt.strip():
-                descs[int(a.strip(), 16)] = txt.strip()
+                descs[int(a.strip(), 16)] = _port_vocab(txt.strip())
     return descs
 
 
@@ -1179,7 +1219,7 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
         if meta["manufacturer"] or meta["year"]:
             bits.append("(" + ", ".join(x for x in (meta["manufacturer"], meta["year"]) if x) + ")")
         desc = " ".join(bits) + "."
-    dlines = ["; " + w for w in textwrap.wrap(desc, 76)]
+    dlines = ["; " + w for w in _wrap(desc, 76)]
     # reset-handoff + reachability note, derived from dk.asm
     reset_tgt = None
     for l in raw_lines:
@@ -1198,11 +1238,11 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
              'shown as instructions; spans never reached appear as data (the "---- data '
              '----" blocks).')
     dlines.append(";")
-    dlines += ["; " + w for w in textwrap.wrap(arch, 76)]
+    dlines += ["; " + w for w in _wrap(arch, 76)]
     conv = GAME_CONVENTIONS.get(game)
     if conv:
         dlines.append(";")
-        dlines += ["; " + w for w in textwrap.wrap(conv, 76)]
+        dlines += ["; " + w for w in _wrap(conv, 76)]
 
     # ---- body ----
     body = []
@@ -1219,10 +1259,10 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
         if s in force_named:   # the block's own names.js routine: role header + name label at s
             rn = eff[s]
             if _role_header(rn):
-                for w in textwrap.wrap(clean_role(rn[1]), ROLE_WRAP):
+                for w in _wrap(clean_role(rn[1]), ROLE_WRAP):
                     body.append("; " + w)
                 body.append(";")
-        for w in textwrap.wrap(cmt, ROLE_WRAP):
+        for w in _wrap(cmt, ROLE_WRAP):
             body.append("; " + w)
         if s in force_named:
             body.append(eff[s][0] + ":")
@@ -1322,7 +1362,7 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
                 sep()
                 rn = eff.get(pc)
                 if _role_header(rn):
-                    for w in textwrap.wrap(clean_role(rn[1]), ROLE_WRAP):
+                    for w in _wrap(clean_role(rn[1]), ROLE_WRAP):
                         body.append("; " + w)
                 if rn and not rn[0].startswith("loc_"):
                     body.append(rn[0] + ":")
@@ -1350,7 +1390,7 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
             sep()
             rn = eff.get(addr)
             if _role_header(rn):
-                for w in textwrap.wrap(clean_role(rn[1]), ROLE_WRAP):
+                for w in _wrap(clean_role(rn[1]), ROLE_WRAP):
                     body.append("; " + w)
             if rn and not rn[0].startswith("loc_"):
                 body.append(rn[0] + ":")
@@ -1411,7 +1451,7 @@ def gen_code(meta, raw_lines, routines, wr_lo, wr_hi, rom_hi, notes, rom=None):
             if ia in name_orphans:   # a named dispatch target dk.asm never loc-labeled
                 rn = eff[ia]
                 sep()
-                for w in textwrap.wrap(clean_role(rn[1]), ROLE_WRAP):
+                for w in _wrap(clean_role(rn[1]), ROLE_WRAP):
                     body.append("; " + w)
                 body.append(rn[0] + ":")
             body.append(xform_instr(line, eff, labels, wr_lo, wr_hi, rom_hi, notes))

@@ -85,14 +85,14 @@ loc_0026:
 0027: C9              RET                         
 
 ; The inline-jump-table trampoline. A caller arrives through a one-byte
-; restart with the target index in A, having laid a list of 2-byte little-
-; endian addresses immediately after that opcode -- so the pushed return
-; address points AT the table. This recovers that base off the stack,
-; reads the word at table[index], and jumps there. The index doubling is
-; an 8-bit result, so the address is base + (2*index & 0xff) and an index
-; of 0x80 wraps back to entry 0. Every computed dispatch in the game comes
-; through here: the per-frame game-state table, the in-game sub-state
-; table, the opening cutscene, the difficulty guards.
+; restart with the target index in A, having laid a list of 2-byte
+; little-endian addresses immediately after that opcode -- so the pushed
+; return address points AT the table. This recovers that base off the
+; stack, reads the word at table[index], and jumps there. The index
+; doubling is an 8-bit result, so the address is base + (2*index & 0xff)
+; and an index of 0x80 wraps back to entry 0. Every computed dispatch in
+; the game comes through here: the per-frame game-state table, the in-game
+; sub-state table, the opening cutscene, the difficulty guards.
 loc_0028:
 0028: 87              ADD     A,A                 ; two bytes per table entry
 0029: E1              POP     HL                  ; the return address IS the table base
@@ -181,16 +181,16 @@ stirRandomSeed:
 0062: 32 18 60        LD      ($6018),A           ; {hard.workRam+18} store the stirred seed
 0065: C9              RET                         
 
-; The vblank NMI -- the per-frame service, and where everything time-
-; critical happens. In order: clear nmiEnable, which IS the acknowledge
-; and also blocks re-entry until the tail turns it back on; read in2,
-; which is what feeds the watchdog once a frame, and test the SERVICE
-; switch; blit the sprite shadow buffer into sprite RAM through the i8257
-; from a 9-byte setup block; read and edge-debounce the joystick, but only
-; while a credited game is in play, since attract skips input entirely;
-; then the frame tail -- decrement frame, stir random, drain the sound and
-; task schedulers, dispatch on gameState -- and finally restore the six
-; saved register pairs and re-enable the NMI.
+; The vblank NMI -- the per-frame service, and where everything
+; time-critical happens. In order: clear nmiEnable, which IS the
+; acknowledge and also blocks re-entry until the tail turns it back on;
+; read in2, which is what feeds the watchdog once a frame, and test the
+; SERVICE switch; blit the sprite shadow buffer into sprite RAM through
+; the i8257 from a 9-byte setup block; read and edge-debounce the
+; joystick, but only while a credited game is in play, since attract skips
+; input entirely; then the frame tail -- decrement frame, stir random,
+; drain the sound and task schedulers, dispatch on gameState -- and
+; finally restore the six saved register pairs and re-enable the NMI.
 serviceVblankNmi:
 0066: F5              PUSH    AF                  ; save the interrupted code's registers
 0067: C5              PUSH    BC                  
@@ -248,15 +248,15 @@ loc_009b:
 00B0: CB 77           BIT     6,A                 ; test the service / soft-reset line
 00B2: C2 00 00        JP      NZ,$0000            ; {code.boot} soft-reset the machine
 
-; The tail of the vblank NMI: the once-a-frame service, then the game-
-; state dispatch. First it decrements frame. That is the beat the whole
-; game keeps time to -- the main loop spins comparing frame against its
-; saved copy, so this decrement is what releases the loop for the new
+; The tail of the vblank NMI: the once-a-frame service, then the
+; game-state dispatch. First it decrements frame. That is the beat the
+; whole game keeps time to -- the main loop spins comparing frame against
+; its saved copy, so this decrement is what releases the loop for the new
 ; frame, and every periodic event keys off it. Then the three service
 ; routines: stir the random seed, debounce the coin line and award
 ; credits, drain the sound-trigger countdowns. Then dispatch gameState to
-; its handler -- 0 power-on, 1 attract, 2 credited, 3 in-game. Finally re-
-; enable the NMI mask and return to the interrupted main loop.
+; its handler -- 0 power-on, 1 attract, 2 credited, 3 in-game. Finally
+; re-enable the NMI mask and return to the interrupted main loop.
 perFrame:
 00B5: 21 1A 60        LD      HL,$601A            ; point at the frame counter
 00B8: 35              DEC     (HL)                ; advance the frame clock; this frees the main loop
@@ -779,10 +779,10 @@ selectPlayerIndicatorColumnBase:
 ; reaches the operator-set threshold, then repaint the lives and level
 ; panel. bonusLifeAwarded latches it, so the award happens at most once
 ; per player per game. dipBonusLife holds the threshold as a single BCD
-; byte in thousands (0x15 = 15000), and the score's thousands and ten-
-; thousands digits are packed into a matching byte to compare against it.
-; On a match the latch is set and lives is bumped. The score slot is the
-; one for the player up.
+; byte in thousands (0x15 = 15000), and the score's thousands and
+; ten-thousands digits are packed into a matching byte to compare against
+; it. On a match the latch is set and lives is bumped. The score slot is
+; the one for the player up.
 awardBonusLifeAtThreshold:
 0350: 3A 2D 62        LD      A,($622D)           ; {hard.workRam+22D} already granted this player?
 0353: A7              AND     A                   
@@ -854,13 +854,13 @@ loc_039e:
 ; run it at all; Mario must be alive; and an event-gate byte's bit 0 must
 ; be clear. Then a 4-frame prescaler, so the body runs one pass in four.
 ; The body needs bit 0 of the hazard's phase byte set -- the same bit that
-; keeps the drum alight on screen -- and bit 1 then picks one of two near-
-; identical arms. Both set the hazard record's X hit extent to 2 and store
-; a sprite byte jittered by one on the low bit of spinCount; they differ
-; in the Y extent (0 or 2) and the sprite byte (0x40 or 0x42). The bit-1
-; arm also counts a second timer down and, on its underflow, re-sets the
-; phase bit and raises eventReq313c -- which is what makes a fire come out
-; a step later.
+; keeps the drum alight on screen -- and bit 1 then picks one of two
+; near-identical arms. Both set the hazard record's X hit extent to 2 and
+; store a sprite byte jittered by one on the low bit of spinCount; they
+; differ in the Y extent (0 or 2) and the sprite byte (0x40 or 0x42). The
+; bit-1 arm also counts a second timer down and, on its underflow, re-sets
+; the phase bit and raises eventReq313c -- which is what makes a fire come
+; out a step later.
 animateFixedHazardAndReleaseFire:
 03A2: 3E 03           LD      A,$03               ; the mask: 25m and 50m only
 03A4: F7              RST     $30                 ; the board gate; 75m and 100m skip it all
@@ -1082,9 +1082,9 @@ paintColorColumnAndHoldBlink:
 04A6: CD 14 05        CALL    $0514               ; {code.fillDescendingColumn} lay three descending codes down it
 04A9: 3A 05 69        LD      A,($6905)           ; {hard.workRam+905} sprite record 1's code byte, unchanged
 
-; The shared store tail of the blink driver behind the attract and how-
-; high screens, which blinks two decorative sprites by toggling bit 7 of
-; their code bytes. All three of its arms work out sprite record 1's
+; The shared store tail of the blink driver behind the attract and
+; how-high screens, which blinks two decorative sprites by toggling bit 7
+; of their code bytes. All three of its arms work out sprite record 1's
 ; finished code byte and fall in here, the one place that stores it. Once
 ; per colour-cycle sweep -- when the sweep counter has bit 6 set and its
 ; low three bits clear -- it also flips that code's two low bits,
@@ -1182,12 +1182,12 @@ blinkSpritePairByX:
 ; Write three descending bytes at a caller-supplied stride. From the
 ; caller's pointer it stores the caller's value, steps the pointer by the
 ; stride and drops the value by one, exactly three times -- v, v-1, v-2 at
-; p, p+stride, p+2*stride. The trip count is fixed, so there is no data-
-; dependent branch. Every caller hands it a tilemap column with a one-row
-; stride, so in practice it lays a run of three descending TILE CODES down
-; a column, during the attract cycle and during board init. This hardware
-; has no writable colour RAM -- the whole 7400:77ff window is the tilemap
-; -- so nothing here is coloured.
+; p, p+stride, p+2*stride. The trip count is fixed, so there is no
+; data-dependent branch. Every caller hands it a tilemap column with a
+; one-row stride, so in practice it lays a run of three descending TILE
+; CODES down a column, during the attract cycle and during board init.
+; This hardware has no writable colour RAM -- the whole 7400:77ff window
+; is the tilemap -- so nothing here is coloured.
 fillDescendingColumn:
 0514: 06 03           LD      B,$03               ; always three cells
 
@@ -1208,8 +1208,8 @@ loc_0516:
 ; the top byte DOWN, and stops as soon as a byte is lower or all three
 ; prove equal. On a byte that is greater the score leads: only the bytes
 ; not yet proven equal are copied over highScore -- reloading a width of
-; three would clobber bytes the compare already matched -- and the on-
-; screen high score is repainted.
+; three would clobber bytes the compare already matched -- and the
+; on-screen high score is repainted.
 addToScoreTask:
 051C: 4F              LD      C,A                 ; the task payload picks the amount
 051D: CF              RST     $08                 ; no score awarded during attract
@@ -1313,10 +1313,10 @@ renderBcdColumn:
 ; one, pushing both through a shared store-and-advance step that masks a
 ; nibble, writes it at the destination cursor and moves the cursor on by
 ; the caller's stride. The source pointer walks BACKWARDS while the cursor
-; walks forwards: that reversal is what turns a counter held least-
-; significant-byte-first into digits laid out in reading order. Getting
-; the high digit out is a nibble SWAP, not a shift, so one store serves
-; both digits and there is no separate high-digit variant.
+; walks forwards: that reversal is what turns a counter held
+; least-significant-byte-first into digits laid out in reading order.
+; Getting the high digit out is a nibble SWAP, not a shift, so one store
+; serves both digits and there is no separate high-digit variant.
 expandBcdDigits:
 0583: 7E              LD      A,(HL)              
 0584: 0F              RRCA                        
@@ -1344,11 +1344,11 @@ storeDigitAndAdvance:
 
 ; Zero one of the three score counters, then repaint it. The task ring
 ; dispatches this with a payload naming the counter: 0 = p1Score, 2 =
-; highScore, anything else below 3 = p2Score. Each is a 3-byte little-
-; endian packed-BCD counter; all three bytes are zeroed and the score-draw
-; task then repaints that column, now reading 000000. This is the clear-
-; first twin of that draw task, and it is the reset that happens when a
-; game starts -- nothing resets a score during attract, which only
+; highScore, anything else below 3 = p2Score. Each is a 3-byte
+; little-endian packed-BCD counter; all three bytes are zeroed and the
+; score-draw task then repaints that column, now reading 000000. This is
+; the clear-first twin of that draw task, and it is the reset that happens
+; when a game starts -- nothing resets a score during attract, which only
 ; redraws.
 resetScoreCounter:
 059B: FE 03           CP      $03                 
@@ -1403,10 +1403,10 @@ loc_05d5:
 05D7: C2 6B 05        JP      NZ,$056B            ; {code.loc_056b} paint the six digits up that column
 
 ; Repaint the on-screen high-score readout from highScore. It points the
-; render source at the counter's most-significant pair, so the fixed-
-; column BCD renderer walks the three packed bytes top-down and the six
-; digits paint in reading order up the column. It is the shared tail of
-; the two score tasks that need the record redrawn, and it overrides
+; render source at the counter's most-significant pair, so the
+; fixed-column BCD renderer walks the three packed bytes top-down and the
+; six digits paint in reading order up the column. It is the shared tail
+; of the two score tasks that need the record redrawn, and it overrides
 ; whatever source the caller left -- that unconditional override is why it
 ; exists as a shared tail.
 drawHighScore:
@@ -1427,10 +1427,10 @@ loc_05e0:
 ; to start at, then the characters, then a sentinel. Characters go one per
 ; cell, stepping the destination back a whole tilemap row each time, so
 ; the run is vertical in tilemap terms, which is what reads as horizontal
-; text on a monitor rotated a quarter turn. Bit 7 of the payload is a per-
-; call ERASE flag: every cell gets its character and is then immediately
-; overwritten with the blank tile, clearing the string's footprint. It
-; does not change which string is selected.
+; text on a monitor rotated a quarter turn. Bit 7 of the payload is a
+; per-call ERASE flag: every cell gets its character and is then
+; immediately overwritten with the blank tile, clearing the string's
+; footprint. It does not change which string is selected.
 drawStringVertical:
 05E9: 21 4B 36        LD      HL,$364B            ; base of the canned-string pointer table
 05EC: 87              ADD     A,A                 ; double the payload into a word index; bit 7 falls into carry
@@ -1556,10 +1556,10 @@ renderBonusDisplay:
 0686: 47              LD      B,A                 
 0687: 3E 10           LD      A,$10               ; a blank tile in place of the suppressed leading zero
 
-; Stamp a two-digit number's tile pair into the bonus readout: the high-
-; digit tile into one cell and the low-digit tile into the cell one screen
-; column over, the two being 32 bytes apart on the rotated tilemap. Both
-; arms of the writer funnel through here -- the ordinary one and the
+; Stamp a two-digit number's tile pair into the bonus readout: the
+; high-digit tile into one cell and the low-digit tile into the cell one
+; screen column over, the two being 32 bytes apart on the rotated tilemap.
+; Both arms of the writer funnel through here -- the ordinary one and the
 ; leading-zero-suppress one, which enters with the high tile forced to a
 ; blank -- so only the tile values differ; the two writes are the same.
 stampTwoDigitField:
@@ -1675,10 +1675,10 @@ loc_06f0:
 ; death ANIMATION, then the player-1 life-loss handler, then player 2's.
 ; The life is decremented in those last two, not in the animation, and the
 ; animation picks between them by advancing gameSubstate one for player 1
-; and two for player 2. Six slots are null and the selector is NOT range-
-; checked, so a null or out-of-range value vectors to address zero or off
-; the end. The index is an 8-bit double, so 128 or more wraps back to the
-; start of the table rather than reading past it.
+; and two for player 2. Six slots are null and the selector is NOT
+; range-checked, so a null or out-of-range value vectors to address zero
+; or off the end. The index is an 8-bit double, so 128 or more wraps back
+; to the start of the table rather than reading past it.
 dispatchInGameSubstate:
 06FE: 3A 0A 60        LD      A,($600A)           ; {hard.workRam+A} which step of the credited game this frame runs
 0701: EF              RST     $28                 ; vector through the 29-entry table that follows
@@ -2207,9 +2207,9 @@ loc_09a8:
 ; just-restored boardSeqPtr and copying the byte it points at (1 = 25m, 2
 ; = 50m, 3 = 75m, 4 = 100m). The order is load-bearing: the copy spans the
 ; pointer itself, so the deref must read the fresh one. Then arm the next
-; sub-state from twoPlayerGame -- a two-player game gets the player-
-; alternation screen on a 120-frame hold, a one-player game a 1-frame
-; hold.
+; sub-state from twoPlayerGame -- a two-player game gets the
+; player-alternation screen on a 120-frame hold, a one-player game a
+; 1-frame hold.
 restorePlayer1Context:
 09AB: 21 40 60        LD      HL,$6040            ; player 1's saved context
 09AE: 11 28 62        LD      DE,$6228            ; the live context block, lives first
@@ -2254,9 +2254,9 @@ armTwoPlayerBoardSetup:
 
 ; Stamp the three fixed video-RAM cells of player 2's "2UP" score marker:
 ; the player digit, then two fixed glyph tiles the font decodes as U and
-; P, one tilemap row apart up the screen. Straight-line, input-
-; independent, force-written unconditionally. It is drawn only when a
-; second player exists -- attract setup calls it behind a two-player
+; P, one tilemap row apart up the screen. Straight-line,
+; input-independent, force-written unconditionally. It is drawn only when
+; a second player exists -- attract setup calls it behind a two-player
 ; guard, and it is the unconditional tail of the player-alternation setup.
 ; The same three cells are afterwards maintained and blinked every
 ; sixteenth frame by the marker refresh.
@@ -2270,11 +2270,11 @@ draw2UpLabel:
 09FD: C9              RET                         
 
 ; Hand the turn to player 2. Copies p2Context over the live 8-byte context
-; block based at lives, then re-derives board from the byte the just-
-; restored boardSeqPtr points at -- which is what makes the board follow
-; player 2's own progress rather than whatever the other player left
-; behind. Finally it arms the turn with the "wait N frames, then run sub-
-; state M" idiom: substateTimer = 120 frames, gameSubstate = 4.
+; block based at lives, then re-derives board from the byte the
+; just-restored boardSeqPtr points at -- which is what makes the board
+; follow player 2's own progress rather than whatever the other player
+; left behind. Finally it arms the turn with the "wait N frames, then run
+; sub-state M" idiom: substateTimer = 120 frames, gameSubstate = 4.
 ; Branchless, with every write unconditional, so no saved context can
 ; steer it.
 restorePlayer2Context:
@@ -2841,14 +2841,14 @@ loc_0d0d:
 0D17: CA 76 CF 76 D4 76 D9 76 2A 75 2F 75 34 75 39 75
 
 ; Part of the static background of the elevator board, planted before its
-; layout table is chosen. It calls the shared two-row filler at two hard-
-; coded tilemap positions, each laying 17 cells of one tile code along a
-; row and 17 cells of a second code on the row directly below; the second
-; motif sits eight tilemap rows above the first, and the two are disjoint
-; -- 68 background cells in all. Every value and destination is a baked
-; constant, so it reads no memory and repaints identically on every call.
-; The writes land in the background tilemap, not the sprite buffer, and
-; they set tile codes rather than blanking anything.
+; layout table is chosen. It calls the shared two-row filler at two
+; hard-coded tilemap positions, each laying 17 cells of one tile code
+; along a row and 17 cells of a second code on the row directly below; the
+; second motif sits eight tilemap rows above the first, and the two are
+; disjoint -- 68 background cells in all. Every value and destination is a
+; baked constant, so it reads no memory and repaints identically on every
+; call. The writes land in the background tilemap, not the sprite buffer,
+; and they set tile codes rather than blanking anything.
 stamp75mBoardTiles:
 0D27: 21 0D 77        LD      HL,$770D            ; top-left cell of the first two-row motif
 0D2A: CD 30 0D        CALL    $0D30               ; {code.fillTileRowPair}
@@ -2959,8 +2959,8 @@ loc_0d8b:
 ; conversion discards into segSubtileY1 and segSubtile1, stashes the kind
 ; in segKind, computes the height as the ABSOLUTE difference of the two y
 ; values (an unsigned extent, so either ordering gives the same
-; magnitude), and hands the second point and that height to the per-
-; segment step. That step converts the second point and dispatches the
+; magnitude), and hands the second point and that height to the
+; per-segment step. That step converts the second point and dispatches the
 ; girder or ladder drawer, whose renderer tail advances the table pointer
 ; past the record and comes back, so the walk continues to the terminator.
 drawBoardLayout:
@@ -3271,15 +3271,15 @@ loc_0f51:
 ; Reset the per-board work RAM, compute the board's bonus and timer
 ; values, seed the shared top sprites, then dispatch to the board's own
 ; object setup. It zeroes the 39-byte player/motion block and the whole
-; object-record plus sprite-buffer span, then copies a 64-byte board-
-; object template out of program data over the head of it. bonusStart =
-; bonus = bonusEventMark = min(level*10 + 40, 80), all at byte width --
-; the multiply was never widened, which is what gives the level-22 kill
-; screen, where 260 wraps to 4. bonusPeriod = bonusTick = max(220 -
-; 2*bonus, 40). Two constant hit-box copies are set to 4 and 8. Unless
-; board is the rivet board it seeds three 4-byte sprite records near the
-; top of the sprite buffer. Finally it tail-dispatches on board to the
-; per-board object seeding, 1 = 25m through 4 = 100m.
+; object-record plus sprite-buffer span, then copies a 64-byte
+; board-object template out of program data over the head of it.
+; bonusStart = bonus = bonusEventMark = min(level*10 + 40, 80), all at
+; byte width -- the multiply was never widened, which is what gives the
+; level-22 kill screen, where 260 wraps to 4. bonusPeriod = bonusTick =
+; max(220 - 2*bonus, 40). Two constant hit-box copies are set to 4 and 8.
+; Unless board is the rivet board it seeds three 4-byte sprite records
+; near the top of the sprite buffer. Finally it tail-dispatches on board
+; to the per-board object seeding, 1 = 25m through 4 = 100m.
 initBoardState:
 0F56: 06 27           LD      B,$27               ; 39 bytes of player and motion state
 0F58: 21 00 62        LD      HL,$6200            
@@ -3669,9 +3669,9 @@ gatherSpriteRecords:
 ; cumulatively, two bytes a pass, as a full 16-bit walk that may cross a
 ; page; the destination advance touches the low byte only, so it wraps
 ; inside its own 256 bytes and can never carry out. A pass count of zero
-; means 256 passes, not none. Its near-twin copies groups of four and re-
-; reads the same group every pass, which makes that one a broadcast where
-; this is a scatter.
+; means 256 passes, not none. Its near-twin copies groups of four and
+; re-reads the same group every pass, which makes that one a broadcast
+; where this is a scatter.
 copyBytePairsStrided:
 11EC: 7E              LD      A,(HL)              ; the first byte of the pair
 11ED: 12              LD      (DE),A              ; into the record's +0
@@ -3725,9 +3725,9 @@ loc_11fa:
 ; which is what lets a caller run it again by reloading only the
 ; destination and the count. Destination addressing is 8-BIT and confined
 ; to one page: the low half of the pointer is what steps, so the offset
-; WRAPS inside its own 256 bytes rather than crossing pages. A near-
-; identical routine copies PAIRS and lets its source advance cumulatively;
-; the two look mergeable and are not.
+; WRAPS inside its own 256 bytes rather than crossing pages. A
+; near-identical routine copies PAIRS and lets its source advance
+; cumulatively; the two look mergeable and are not.
 replicateGroupStrided:
 122A: E5              PUSH    HL                  ; the group is re-read on every pass
 122B: C5              PUSH    BC                  
@@ -3805,10 +3805,10 @@ runDeathAnimationSubstate:
 ; phase, re-arm the frame gate to 8, clear the sprite runs and fire the
 ; death sound line. Phase 1 runs on each expiry of that 8-frame gate,
 ; ticking the counter down and stepping the sprite through four
-; orientations; at 0 it settles the final tile, steps to phase 2 and re-
-; arms the gate to 0x80. Phase 2 advances gameSubstate -- by 2 for player
-; 2, 1 for player 1 -- handing off to the life-loss handler. Slot 3 is
-; padding: the selector has three writers and none can produce 3. The
+; orientations; at 0 it settles the final tile, steps to phase 2 and
+; re-arms the gate to 0x80. Phase 2 advances gameSubstate -- by 2 for
+; player 2, 1 for player 1 -- handing off to the life-loss handler. Slot 3
+; is padding: the selector has three writers and none can produce 3. The
 ; index is doubled in 8 bits, so the address is base + (2*phase & 0xff).
 dispatchDeathAnimationPhase:
 127F: 3A 9D 63        LD      A,($639D)           ; {hard.workRam+39D} which phase of the death animation
@@ -3918,11 +3918,11 @@ loc_12ed:
 ; The two clears happen BEFORE the copy, so the saved slot carries the
 ; reduced life count and the cleared intro flag. Then it branches. Lives
 ; remaining go to the between-turns interlude -- a different sub-state in
-; a one-player game than in a two-player one, where it is the player-
-; alternation screen. None remaining means player 1 is finished: format
-; the final score for display and ranking, stamp the game-over banner
-; across the screen, queue the render task, and arm a 0xC0-frame wait
-; before the game-over sub-state.
+; a one-player game than in a two-player one, where it is the
+; player-alternation screen. None remaining means player 1 is finished:
+; format the final score for display and ranking, stamp the game-over
+; banner across the screen, queue the render task, and arm a 0xC0-frame
+; wait before the game-over sub-state.
 losePlayer1Life:
 12F2: CD 1C 01        CALL    $011C               ; {code.silenceSound} everything goes quiet as the life ends
 12F5: AF              XOR     A                   
@@ -4511,12 +4511,13 @@ loc_162f:
 1637: A3 16 BB 16 32 17 57 17 8E 17
 
 ; The rivet board's arm of the board-cleared interlude, run once a frame.
-; It chains two independent things in order: one frame of the effect-
-; sprite state machine -- a four-way router on effectState that either
-; idles, arms and spawns the effect, or counts it down -- and then the
-; rivet-board interlude dispatch, which reads boardAdvanceStep and vectors
-; to the handler that paints or animates that step. Each callee reads its
-; own inputs from memory, so nothing is threaded between them here.
+; It chains two independent things in order: one frame of the
+; effect-sprite state machine -- a four-way router on effectState that
+; either idles, arms and spawns the effect, or counts it down -- and then
+; the rivet-board interlude dispatch, which reads boardAdvanceStep and
+; vectors to the handler that paints or animates that step. Each callee
+; reads its own inputs from memory, so nothing is threaded between them
+; here.
 runRivetBoardInterludeFrame:
 1641: CD BD 1D        CALL    $1DBD               ; {code.dispatchEffectState} one frame of the effect-sprite machine
 
@@ -4647,9 +4648,9 @@ begin50mKongRecaptureInterlude:
 ; writes 1 there, so that the same decrement lands on ZERO -- the case
 ; that reloads the period and REVERSES -- in that very frame. It then
 ; reads sprite record 2's X and the published signed step m50Obj1Step and
-; routes: X at or above 90 has reached the rail, so hand to the second-
-; stage dispatcher; X below the rail with a NEGATIVE step schedules a
-; reversal and slides, which is the bounce; X below with a positive step
+; routes: X at or above 90 has reached the rail, so hand to the
+; second-stage dispatcher; X below the rail with a NEGATIVE step schedules
+; a reversal and slides, which is the bounce; X below with a positive step
 ; just slides. A reversal is scheduled only while the group is still
 ; travelling INTO the edge nearest it.
 dispatchKongWalkFrame:
@@ -4705,8 +4706,8 @@ endKongWalkAndAdvanceInterlude:
 16E8: CA D0 16        JP      Z,$16D0             ; {code.loc_16d0} yes: bounce off it
 16EB: C3 D5 16        JP      $16D5               ; {code.stepKongWalk} already moving away, just slide
 
-; One phase of the board-cleared interlude. It reloads the 40-byte (ten-
-; record) sprite-object block from its stored template -- the same
+; One phase of the board-cleared interlude. It reloads the 40-byte
+; (ten-record) sprite-object block from its stored template -- the same
 ; template the opening climb cutscene loads -- then patches three record
 ; field-0 bytes AFTER the copy: record 1 <- 0x66, records 7 and 9 <- 0.
 ; Each target sits inside the block the copy just filled, so the copy must
@@ -4727,16 +4728,16 @@ reloadObjectBlockAndAdvanceStep:
 1706: 34              INC     (HL)                ; advance the interlude's step selector
 1707: C9              RET                         
 
-; The board-cleared interlude's opening tableau. Straight-line and input-
-; independent -- it reads no memory and every store is a constant. It
-; zeroes every sound output and its work RAM shadow, seeds a fixed 4-byte
-; record in spriteBuffer to [X 0x80, code 0x76, attribute 0x09, Y 0x20] --
-; code 0x76 is the whole heart -- seeds the blink sprite's code byte to
-; 0x13, the byte whose bit 7 the colour cycle toggles to make it blink,
-; lays the descending codes 0x10 / 0x0F / 0x0E down three cells of one
-; tilemap column, and finally sets sndPriority and sndPriorityFrames to 7
-; and 3, re-writing what the silencing zeroed. All three of those tile
-; codes are blank glyphs, so that step BLANKS three cells rather than
+; The board-cleared interlude's opening tableau. Straight-line and
+; input-independent -- it reads no memory and every store is a constant.
+; It zeroes every sound output and its work RAM shadow, seeds a fixed
+; 4-byte record in spriteBuffer to [X 0x80, code 0x76, attribute 0x09, Y
+; 0x20] -- code 0x76 is the whole heart -- seeds the blink sprite's code
+; byte to 0x13, the byte whose bit 7 the colour cycle toggles to make it
+; blink, lays the descending codes 0x10 / 0x0F / 0x0E down three cells of
+; one tilemap column, and finally sets sndPriority and sndPriorityFrames
+; to 7 and 3, re-writing what the silencing zeroed. All three of those
+; tile codes are blank glyphs, so that step BLANKS three cells rather than
 ; drawing anything; what it clears off the screen is not established.
 spawnInterludeHeart:
 1708: CD 1C 01        CALL    $011C               ; {code.silenceSound} zero every sound output before the scene
@@ -4818,11 +4819,11 @@ advanceBoardStepWhenSpritesCleared:
 ; Sweep the ten 4-byte spriteObjBlock records and, for each whose Y has
 ; risen above the top line (smaller Y is higher on this screen), zero that
 ; record's X, parking the sprite at the left edge. Nothing else in any
-; record is touched and each is decided on its own, so the pass is order-
-; independent. It also leaves behind a scan pointer and a record stride
-; each ONE SHORT of the value that will be used: the caller bumps both by
-; one before handing them to the follow-up scan that decides whether every
-; sprite has now been swept off.
+; record is touched and each is decided on its own, so the pass is
+; order-independent. It also leaves behind a scan pointer and a record
+; stride each ONE SHORT of the value that will be used: the caller bumps
+; both by one before handing them to the follow-up scan that decides
+; whether every sprite has now been swept off.
 cullSpriteObjectsAtTop:
 176C: 11 03 00        LD      DE,$0003            
 176F: 21 2F 69        LD      HL,$692F            ; the Y byte of the last record
@@ -5139,8 +5140,8 @@ loc_194b:
 196A: C9              RET                         
 
 ; A phase hand-off arm of the in-game sub-state table: blank every tilemap
-; cell and zero the 384-byte sprite shadow buffer, then re-point the sub-
-; state machine into a later phase group with gameSubstate =
+; cell and zero the 384-byte sprite shadow buffer, then re-point the
+; sub-state machine into a later phase group with gameSubstate =
 ; activePlayerIndex + 0x12, an 8-bit add. The base is deliberately not
 ; folded into a single constant -- the target sub-state really is computed
 ; from the player index. It reads exactly that one input byte.
@@ -5215,10 +5216,10 @@ loc_1980:
 
 ; Advance to the next sub-state after a delay: bump gameSubstate by one,
 ; stepping the sub-state dispatch index to the next handler within the
-; current game state, and reload substateTimer with 64 so the new sub-
-; state waits 64 frames before it may proceed. This is the shared closing
-; act of an in-state update -- the "wait N frames then go to state M"
-; idiom with M = current + 1.
+; current game state, and reload substateTimer with 64 so the new
+; sub-state waits 64 frames before it may proceed. This is the shared
+; closing act of an in-state update -- the "wait N frames then go to state
+; M" idiom with M = current + 1.
 advanceSubstateAndArmTimer:
 19D2: 21 0A 60        LD      HL,$600A            
 19D5: 34              INC     (HL)                ; step to the next sub-state handler
@@ -5279,8 +5280,8 @@ confirmObjectHit:
 
 ; Run whichever step of the bonus-expired sequence is current. When the
 ; on-screen bonus counter runs down to zero the player is killed for it,
-; and that does not happen in one frame: bonusExpiredStep is the four-
-; state machine that carries it out. Step 0 idle, the bonus has not
+; and that does not happen in one frame: bonusExpiredStep is the
+; four-state machine that carries it out. Step 0 idle, the bonus has not
 ; expired; step 1 clears the delay counter and moves on; step 2 counts
 ; that delay down; step 3 holds until Mario is back on the ground and then
 ; takes the death exit. The answer it returns says whether the rest of the
@@ -5331,9 +5332,9 @@ advanceBonusExpiredStepWhenDelayExpires:
 1A26: 32 86 63        LD      ($6386),A           ; {hard.workRam+386} on to the wait-for-landing step
 1A29: C9              RET                         
 
-; The wait-and-exit step of the bonus-expired sequence: hold this sub-
-; state until Mario has landed, then advance. While marioAirborne is non-
-; zero he is still jumping or falling, so this does nothing and the
+; The wait-and-exit step of the bonus-expired sequence: hold this
+; sub-state until Mario has landed, then advance. While marioAirborne is
+; non-zero he is still jumping or falling, so this does nothing and the
 ; frame's update cascade runs to completion; the step waits again next
 ; frame. Once it is zero he has landed: step gameSubstate on to the next
 ; handler, re-arm its 64-frame wait, and report back that the rest of this
@@ -5370,9 +5371,9 @@ collectEdgeRivet:
 1A47: CA 51 1A        JP      Z,$1A51             ; {code.loc_1a51} he has stepped off, so collect
 1A4A: C9              RET                         
 
-; Raise edgeRivetArmed. This is the "arm" half of a two-pass, set-then-
-; consume latch: the edge-item pickup runs every in-game frame, reads
-; Mario's X and, when he is standing on one of the two screen-EDGE
+; Raise edgeRivetArmed. This is the "arm" half of a two-pass,
+; set-then-consume latch: the edge-item pickup runs every in-game frame,
+; reads Mario's X and, when he is standing on one of the two screen-EDGE
 ; columns, comes here and raises the flag unconditionally -- the edge test
 ; itself lives upstream. On a LATER frame, once he is no longer on the
 ; exact edge, the pickup takes its other path and collects only if the
@@ -5530,22 +5531,22 @@ walkLeftWhileHeld:
 1AF9: CB 4F           BIT     1,A                 ; is Left held?
 1AFB: C2 AB 1C        JP      NZ,$1CAB            ; {code.walkMarioLeft} spend the frame on one step left
 
-; At a ladder end, stamp the ladder-standing pose and this frame's climb-
-; limit pair, ARMING a climb the movement code may then perform. It is
-; gated on marioHammerActive: unless that differs from 1 nothing happens
-; -- the hammer state only FORBIDS the arm here, it never starts one. Two
-; probes come off Mario's position: a grid-aligned X (low two bits forced
-; set, the 0x04 bit forced clear) as the search key, and (marioY + 8) as
-; both discriminator and climb-limit value. The key is looked up in
-; objParamTable0; a miss returns having done nothing. On a hit it stamps
-; marioSpriteCode's low bits to the ladder-STANDING pose 0x06, keeping the
-; facing bit -- the same code written when a climb ENDS, which is what
-; makes "arms a climb" rather than "drives one" the honest reading -- and
-; records whether the match sat among the last few entries scanned. Tag 0
-; commits marioClimbLimitA and marioClimbLimitB the ordinary way and
-; drives the up-climb; tag 1 commits the SAME pair in the OPPOSITE order
-; and hands the frame to the down/up climb dispatch, unless the match was
-; near the scan's end.
+; At a ladder end, stamp the ladder-standing pose and this frame's
+; climb-limit pair, ARMING a climb the movement code may then perform. It
+; is gated on marioHammerActive: unless that differs from 1 nothing
+; happens -- the hammer state only FORBIDS the arm here, it never starts
+; one. Two probes come off Mario's position: a grid-aligned X (low two
+; bits forced set, the 0x04 bit forced clear) as the search key, and
+; (marioY + 8) as both discriminator and climb-limit value. The key is
+; looked up in objParamTable0; a miss returns having done nothing. On a
+; hit it stamps marioSpriteCode's low bits to the ladder-STANDING pose
+; 0x06, keeping the facing bit -- the same code written when a climb ENDS,
+; which is what makes "arms a climb" rather than "drives one" the honest
+; reading -- and records whether the match sat among the last few entries
+; scanned. Tag 0 commits marioClimbLimitA and marioClimbLimitB the
+; ordinary way and drives the up-climb; tag 1 commits the SAME pair in the
+; OPPOSITE order and hands the frame to the down/up climb dispatch, unless
+; the match was near the scan's end.
 armMarioClimbAtLadderEnd:
 1AFE: 3A 17 62        LD      A,($6217)           ; {hard.workRam+217}
 1B01: 3D              DEC     A                   ; a held hammer forbids arming a climb
@@ -5650,8 +5651,8 @@ tickPostLandingFreeze:
 ; velocity is a big-endian 16-bit pair: high byte 0x00 for Right and 0xFF
 ; for Left, low byte 0x80 in both, and both zero for neither. It then
 ; hands that to the launch tail, which writes the rest of the airborne
-; record: velocities, cleared fractions and frame count, jump pose, take-
-; off Y, jump sound.
+; record: velocities, cleared fractions and frame count, jump pose,
+; take-off Y, jump sound.
 initMarioJump:
 1B6E: 3E 01           LD      A,$01               
 1B70: 32 16 62        LD      ($6216),A           ; {hard.workRam+216} route him through the ballistic handler
@@ -5912,10 +5913,10 @@ loc_1cbd:
 ; per direction, reach here on the frame their sub-step timer expires,
 ; handing over the sprite-code byte they just built -- the walk-cycle tile
 ; in the low bits plus the facing-right flag in bit 7. This publishes that
-; byte as marioSpriteCode, rings the footstep sound only when the walk-
-; cycle counter's low bit is set, so a step clicks every OTHER step rather
-; than every one, re-arms marioMoveStepTimer for the next two 1px shift
-; frames, and refreshes marioSpriteRecord.
+; byte as marioSpriteCode, rings the footstep sound only when the
+; walk-cycle counter's low bit is set, so a step clicks every OTHER step
+; rather than every one, re-arms marioMoveStepTimer for the next two 1px
+; shift frames, and refreshes marioSpriteRecord.
 beginWalkStep:
 1CC2: 21 07 62        LD      HL,$6207            
 1CC5: 77              LD      (HL),A              ; publish the walk tile and facing bit
@@ -5928,10 +5929,10 @@ beginWalkStep:
 ; Advance Mario one pixel along a horizontal walk step. The signed delta
 ; handed in by the walk stepper -- 1 moving right, 255 (that is, -1)
 ; moving left, 0 for a held frame -- is added to marioX as a byte,
-; wrapping the way the hardware does. On 25m ONLY, marioY is then re-
-; snapped to the sloped girder now under his new X, stepping one unit as
-; that X crosses a girder cell edge; on the conveyor, elevator and rivet
-; boards Y is left as it was. Both paths tail into the walk-step
+; wrapping the way the hardware does. On 25m ONLY, marioY is then
+; re-snapped to the sloped girder now under his new X, stepping one unit
+; as that X crosses a girder cell edge; on the conveyor, elevator and
+; rivet boards Y is left as it was. Both paths tail into the walk-step
 ; continuation, which spends one frame of the move and refreshes his
 ; sprite record.
 advanceMarioWalkX:
@@ -5953,10 +5954,10 @@ loc_1ce7:
 
 ; Carry an in-progress walk step one frame further. Reached as the tail of
 ; the shared X advance while Mario's sub-step timer is still running:
-; knock marioMoveStepTimer down by one, then refresh his four sprite-
-; record bytes. When the timer reaches zero on a later frame the walk
-; advances to its next animation frame and re-arms the timer instead of
-; coming here.
+; knock marioMoveStepTimer down by one, then refresh his four
+; sprite-record bytes. When the timer reaches zero on a later frame the
+; walk advances to its next animation frame and re-arms the timer instead
+; of coming here.
 continueWalkStep:
 1CEB: 21 0F 62        LD      HL,$620F            
 1CEE: 35              DEC     (HL)                ; spend one frame of the step in progress
@@ -5964,9 +5965,9 @@ continueWalkStep:
 
 ; Per-frame driver for Mario's downward ladder climb, pacing the descent
 ; one animation sub-step at a time. While marioMoveStepTimer is still
-; running it just knocks the pacer down by one and holds the current sub-
-; step for this frame. On the frame the pacer reaches 0 it reloads it to
-; the climb pace of 3 frames and advances one sub-step downward -- a +2
+; running it just knocks the pacer down by one and holds the current
+; sub-step for this frame. On the frame the pacer reaches 0 it reloads it
+; to the climb pace of 3 frames and advances one sub-step downward -- a +2
 ; nudge to Mario's Y -- through the shared climb stepper. The upward twin
 ; feeds that same stepper a -2 step at the walk/climb reload; the fixed +2
 ; and the reload of 3 are the whole of what makes this the DOWN direction.
@@ -6400,37 +6401,37 @@ loc_1e74:
 ; board, which selects the two ODD boards; 50m falls through to a
 ; different threshold test entirely. It is reached once the earlier column
 ; and row checks have narrowed Mario to the situation near Pauline, and it
-; is handed his screen Y. Y DECREASES as he climbs and 0x31 is the rescue-
-; row line: at or below that line nothing changes this frame; above it the
-; board is WON, and control falls into the board-won tail, which stamps
-; Mario's sprite facing, commits the board-advance sub-state, and unwinds
-; out of the movement cascade so nothing else runs that frame.
+; is handed his screen Y. Y DECREASES as he climbs and 0x31 is the
+; rescue-row line: at or below that line nothing changes this frame; above
+; it the board is WON, and control falls into the board-won tail, which
+; stamps Mario's sprite facing, commits the board-advance sub-state, and
+; unwinds out of the movement cascade so nothing else runs that frame.
 completeBoardWhenMarioReachesRescueRow:
 1E7A: FE 31           CP      $31                 ; is he above the rescue row near Pauline?
 1E7C: D0              RET     NC                  ; not yet; carry on with the frame
 1E7D: C3 6D 1E        JP      $1E6D               ; {code.loc_1e6d}
 
 ; On the rivet board, win the board the frame its last rivet is gone.
-; Reached only while 100m is the board being played, from Mario's per-
-; frame position check. It reads rivetsLeft: while any remain the board is
-; not won, so it reports "carry on" and the movement cascade continues
-; normally; on the frame the count reaches zero it hands off to the board-
-; advance step, which commits the board-cleared sub-state and unwinds out
-; of the cascade. It writes nothing of its own -- the rivet count is only
-; read.
+; Reached only while 100m is the board being played, from Mario's
+; per-frame position check. It reads rivetsLeft: while any remain the
+; board is not won, so it reports "carry on" and the movement cascade
+; continues normally; on the frame the count reaches zero it hands off to
+; the board-advance step, which commits the board-cleared sub-state and
+; unwinds out of the cascade. It writes nothing of its own -- the rivet
+; count is only read.
 completeRivetBoardWhenCleared:
 1E80: 3A 90 62        LD      A,($6290)           ; {hard.workRam+290} how many rivets are still standing?
 1E83: A7              AND     A                   
 1E84: C0              RET     NZ                  ; any left and the board is not won
 
-; Commit "this board is complete". One store -- gameSubstate := the board-
-; cleared/advance sub-state, which plays the board-advance interlude and
-; steps on to the next board -- and then an unwind that returns one extra
-; level up, straight out of the movement cascade, so no further movement
-; is processed on the frame the board is won. Reached from either board-
-; clear condition: a rivet board whose last rivet has been collected, or
-; any non-rivet board where Mario has climbed to the rescue row near
-; Pauline.
+; Commit "this board is complete". One store -- gameSubstate := the
+; board-cleared/advance sub-state, which plays the board-advance interlude
+; and steps on to the next board -- and then an unwind that returns one
+; extra level up, straight out of the movement cascade, so no further
+; movement is processed on the frame the board is won. Reached from either
+; board-clear condition: a rivet board whose last rivet has been
+; collected, or any non-rivet board where Mario has climbed to the rescue
+; row near Pauline.
 enterBoardAdvanceAndUnwind:
 1E85: 3E 16           LD      A,$16               
 1E87: 32 0A 60        LD      ($600A),A           ; {hard.workRam+A} enter the board-cleared sub-state
@@ -6626,11 +6627,11 @@ loc_1f34:
 ; When marioStartFall is set -- the slope and ledge contact check raises
 ; it the moment there is no girder under Mario's foot -- this consumes the
 ; trigger and rebuilds his motion state for a fall that starts from rest:
-; marioXFrac and marioYFrac and the whole airborne velocity and elapsed-
-; frame block are cleared, so the fall begins at zero speed; marioAirborne
-; is set, which is what the movement machine reads next frame;
-; marioAirLandcheck is armed at once, so the drop is evaluated from the
-; very next airborne frame rather than waiting for a jump to near its
+; marioXFrac and marioYFrac and the whole airborne velocity and
+; elapsed-frame block are cleared, so the fall begins at zero speed;
+; marioAirborne is set, which is what the movement machine reads next
+; frame; marioAirLandcheck is armed at once, so the drop is evaluated from
+; the very next airborne frame rather than waiting for a jump to near its
 ; apex; and marioY is snapshotted into marioAirStartY, the value the
 ; landing code measures the depth against. The trigger is a one-shot
 ; cleared here, and any non-zero value launches the same fall. With it
@@ -6768,11 +6769,11 @@ loc_1fdf:
 ; staged step selector reaches the girder snap, and 1 is the value that
 ; snaps on the offset-0 edge of a 16-pixel girder cell, which is the edge
 ; a barrel walking X upwards crosses first; the mirror arm passes the
-; offset-15 value instead. The second value folds into a packed sprite-
-; orientation lookup; all that is derived here is that this arm passes 0.
-; Every motion arm works in the alternate bank and none swaps back -- the
-; swap happens where the arms converge, and it is what restores the walk's
-; own loop state.
+; offset-15 value instead. The second value folds into a packed
+; sprite-orientation lookup; all that is derived here is that this arm
+; passes 0. Every motion arm works in the alternate bank and none swaps
+; back -- the swap happens where the arms converge, and it is what
+; restores the walk's own loop state.
 stepBarrelRight:
 1FE5: D9              EXX                         ; into the arms' own register bank
 1FE6: 01 00 01        LD      BC,$0100            ; snap on the offset-0 cell edge; direction code 0
@@ -7572,15 +7573,16 @@ loc_239a:
 ; Advance an airborne actor one frame along its ballistic arc, on whatever
 ; record the caller points at. Two of its fields are 16-bit fixed-point
 ; coordinates, big-endian with the high byte at the lower offset, each
-; with its own signed 16-bit per-frame velocity, plus a one-byte airborne-
-; frame counter t that drives a ramping gravity term: +03:+04 coordinate A
-; (horizontal) += velocity A at +10:+11 +05:+06 coordinate B (vertical) -=
-; velocity B at +12:+13, then += gravity(t) +14 t, incremented after use
-; gravity(t) = (2t + 1) * 8 = 16t + 8, the discrete integral of a constant
-; downward acceleration -- so coordinate B follows a parabola, velocity B
-; first carrying it one way and the accumulating gravity term overtaking
-; it, while A drifts at constant velocity. The same shape serves Mario and
-; the airborne objects alike; no fixed address is referenced.
+; with its own signed 16-bit per-frame velocity, plus a one-byte
+; airborne-frame counter t that drives a ramping gravity term: +03:+04
+; coordinate A (horizontal) += velocity A at +10:+11 +05:+06 coordinate B
+; (vertical) -= velocity B at +12:+13, then += gravity(t) +14 t,
+; incremented after use gravity(t) = (2t + 1) * 8 = 16t + 8, the discrete
+; integral of a constant downward acceleration -- so coordinate B follows
+; a parabola, velocity B first carrying it one way and the accumulating
+; gravity term overtaking it, while A drifts at constant velocity. The
+; same shape serves Mario and the airborne objects alike; no fixed address
+; is referenced.
 stepBallisticMotion:
 239C: DD 7E 04        LD      A,(IX+$04)          ; low byte of the horizontal coordinate
 239F: DD 86 11        ADD     A,(IX+$11)          ; add the low byte of its per-frame velocity
@@ -7801,8 +7803,9 @@ loc_249e:
 ; barrel is what ARMS a fire release, the fire itself being spawned later
 ; and capped by a live count. And a one-shot difficulty latch is set the
 ; first time this ever fires and never touched again: both its readers
-; take CLEAR as the simple early-game behaviour and SET as the difficulty-
-; graded one, so this is a one-way switch into the graded behaviour.
+; take CLEAR as the simple early-game behaviour and SET as the
+; difficulty-graded one, so this is a one-way switch into the graded
+; behaviour.
 retireBarrelIntoOilDrum:
 24B4: DD 7E 05        LD      A,(IX+$05)          ; the barrel's screen row
 24B7: FE E8           CP      $E8                 ; has it reached the bottom row?
@@ -7992,12 +7995,13 @@ loc_25e7:
 ; The 50m board's per-frame object update. A board gate with mask 0x02
 ; opens it ONLY on 50m; on any other board it is dispatched constantly and
 ; the body never runs. When it does run it drives the board's object state
-; in the fixed order the mover depends on: conveyor object 1's reverse-
-; timer / step-direction driver, object 2's (gated by Mario's vertical
-; position), object 3's, and then the carry -- read which conveyor row
-; Mario is standing on and move his X by that row's freshly published
-; step, so he rides the platform. The three drivers MUST run before the
-; carry, because each publishes the signed step the carry consumes.
+; in the fixed order the mover depends on: conveyor object 1's
+; reverse-timer / step-direction driver, object 2's (gated by Mario's
+; vertical position), object 3's, and then the carry -- read which
+; conveyor row Mario is standing on and move his X by that row's freshly
+; published step, so he rides the platform. The three drivers MUST run
+; before the carry, because each publishes the signed step the carry
+; consumes.
 update50mConveyorObjects:
 25F2: 3E 02           LD      A,$02               ; board mask: 50m only
 25F4: F7              RST     $30                 ; closed on any other board -- skip the body
@@ -8142,10 +8146,10 @@ loc_26dc:
 26DC: 77              LD      (HL),A              
 26DD: C9              RET                         
 
-; Reverse a timed sprite object's travel by flipping the sign of the one-
-; byte signed step that steers it. The caller hands over a pointer to that
-; byte; bit 7 is the direction. The byte is rewritten to +2 when it was
-; negative and to -2 when it was not, so the sign always comes out
+; Reverse a timed sprite object's travel by flipping the sign of the
+; one-byte signed step that steers it. The caller hands over a pointer to
+; that byte; bit 7 is the direction. The byte is rewritten to +2 when it
+; was negative and to -2 when it was not, so the sign always comes out
 ; opposite to what went in. The MAGNITUDE is reset to 2 whatever it was,
 ; and no reader looks at it -- the readers take the sign alone, to choose
 ; which of two movement offsets to apply and which way to publish the
@@ -8252,19 +8256,19 @@ loc_2734:
 2742: 10 F0           DJNZ    $2734               ; {code.loc_2734}
 2744: C9              RET                         
 
-; While Mario is riding a lift, route him to the up-column or the down-
-; column carry by his X. Two guards drop the whole routine: the standing-
-; on-a-lift flag clear, or Mario airborne, leaving the carry for a frame
-; he is standing. Past both it reads marioX and routes by band, one band
-; per lift column: the lower band is the RISING column and carries him up,
-; the higher band the DESCENDING one and carries him down. Each carry
-; steps his Y one pixel with the lift, mirrors that to his sprite record,
-; and hands off to a check that KILLS Mario -- clearing marioActive --
-; once his Y crosses that column's own fixed row limit, read without
-; reference to where the lift has got to. The bands are the columns
-; because a lift is spawned at X 55 and teleported to X 119 the instant it
-; finishes rising, dead centre of one band each. A third arm covers every
-; other X.
+; While Mario is riding a lift, route him to the up-column or the
+; down-column carry by his X. Two guards drop the whole routine: the
+; standing-on-a-lift flag clear, or Mario airborne, leaving the carry for
+; a frame he is standing. Past both it reads marioX and routes by band,
+; one band per lift column: the lower band is the RISING column and
+; carries him up, the higher band the DESCENDING one and carries him down.
+; Each carry steps his Y one pixel with the lift, mirrors that to his
+; sprite record, and hands off to a check that KILLS Mario -- clearing
+; marioActive -- once his Y crosses that column's own fixed row limit,
+; read without reference to where the lift has got to. The bands are the
+; columns because a lift is spawned at X 55 and teleported to X 119 the
+; instant it finishes rising, dead centre of one band each. A third arm
+; covers every other X.
 dispatchElevatorRideByColumn:
 2745: 3A 98 63        LD      A,($6398)           ; {hard.workRam+398} the lift flag: is he riding one?
 2748: A7              AND     A                   
@@ -8570,10 +8574,10 @@ search25mObjectOverlap:
 28AF: C9              RET                         
 
 ; The 50m arm of the board collision dispatch: three bounding-box sweeps
-; in order, stopping at the first overlap. The dispatcher pushes the per-
-; axis tolerances before jumping here; this recovers that pair and then
-; runs the shared collision search three times, each time pointing it at a
-; different object array and stamping that sweep's record count into
+; in order, stopping at the first overlap. The dispatcher pushes the
+; per-axis tolerances before jumping here; this recovers that pair and
+; then runs the shared collision search three times, each time pointing it
+; at a different object array and stamping that sweep's record count into
 ; objSearchCount, from which the found-handler recovers the matched
 ; record's index. Sweep 1 is the five-record array at stride 0x20, sweep 2
 ; the six-record array of this board's own movers at stride 0x10, sweep 3
@@ -8630,15 +8634,15 @@ search75mObjectOverlap:
 2900: C9              RET                         
 
 ; The 100m arm of the board-overlap dispatch: one bounding-box collision
-; sweep over objArray64, the hazard array 100m uses. It recovers the per-
-; axis search tolerances the dispatcher pushed, records the sweep's object
-; count in objSearchCount where the found-handler reads it back, and
-; points the shared bounding-box search at objArray64 with seven records
-; at a 0x20 stride for a single scan. A hit sets the result byte to 1 and
-; leaves the count-minus-index residue behind so the matched record's
-; index can be recovered; an exhausted scan leaves the result byte 0. It
-; is the single-sweep member of a family -- the other boards run two or
-; three sweeps over different arrays.
+; sweep over objArray64, the hazard array 100m uses. It recovers the
+; per-axis search tolerances the dispatcher pushed, records the sweep's
+; object count in objSearchCount where the found-handler reads it back,
+; and points the shared bounding-box search at objArray64 with seven
+; records at a 0x20 stride for a single scan. A hit sets the result byte
+; to 1 and leaves the count-minus-index residue behind so the matched
+; record's index can be recovered; an exhausted scan leaves the result
+; byte 0. It is the single-sweep member of a family -- the other boards
+; run two or three sweeps over different arrays.
 search100mObjectOverlap:
 2901: E1              POP     HL                  ; recover the per-axis tolerances
 2902: 06 07           LD      B,$07               ; seven fire records on this board
@@ -8710,17 +8714,18 @@ loc_294c:
 
 ; Latch whether Mario is touching one of the two hammer records, and mark
 ; which one. A board gate comes first, with a mask naming exactly the
-; boards a hammer appears on -- 25m, 50m and 100m; 75m is the one hammer-
-; free board. Then a search tests his position against the two-record pair
-; and leaves an overlap flag plus an index naming the matched record. The
-; flag is stored UNCONDITIONALLY into marioHammerPending and drives the
-; item sound trigger -- asserted for 64 frames on a touch, silenced on a
-; miss -- so a run with no overlap clears a latch and a sound a previous
-; run set. On an overlap only, the touched record's in-play field is set
-; to 1, and both the hammer-hit collision scan and the hammer sprite
-; driver read that mark to find the right record. Nothing here puts the
-; hammer in Mario's hands: the movement machine transfers the pending flag
-; into the held-hammer flag once the post-landing freeze expires.
+; boards a hammer appears on -- 25m, 50m and 100m; 75m is the one
+; hammer-free board. Then a search tests his position against the
+; two-record pair and leaves an overlap flag plus an index naming the
+; matched record. The flag is stored UNCONDITIONALLY into
+; marioHammerPending and drives the item sound trigger -- asserted for 64
+; frames on a touch, silenced on a miss -- so a run with no overlap clears
+; a latch and a sound a previous run set. On an overlap only, the touched
+; record's in-play field is set to 1, and both the hammer-hit collision
+; scan and the hammer sprite driver read that mark to find the right
+; record. Nothing here puts the hammer in Mario's hands: the movement
+; machine transfers the pending flag into the held-hammer flag once the
+; post-landing freeze expires.
 latchHammerTouch:
 2954: 3E 0B           LD      A,$0B               ; board mask: 25m, 50m and 100m carry hammers
 2956: F7              RST     $30                 ; closed on 75m -- skip the body
@@ -8746,10 +8751,10 @@ loc_296f:
 ; search, fixing its parameters for this one query: the records are the
 ; two-object hammer pair at the object-record stride; the reference point
 ; is Mario, his Y as the first axis and his X as the second, reached by
-; aiming the reference pointer at the base of his live block; and the per-
-; axis base tolerances are 8 and 4. The search stops at the first active
-; record whose box overlaps him on both axes. This routine writes no
-; memory at all and only reports the overlap -- the caller records a
+; aiming the reference pointer at the base of his live block; and the
+; per-axis base tolerances are 8 and 4. The search stops at the first
+; active record whose box overlaps him on both axes. This routine writes
+; no memory at all and only reports the overlap -- the caller records a
 ; "touched but not yet held" hammer from the result and triggers the
 ; hammer-grab sound. Which of the two records is which hammer is not
 ; established.
@@ -9066,10 +9071,10 @@ selectConveyorStepAndMoveMario:
 ; a Mario riding an elevator or a conveyor. The new X is stamped into BOTH
 ; marioX and the mirror of it in his sprite record, so the sprite tracks
 ; the move. The horizontal position gate then classifies that X: run off
-; the far-right edge and it is nudged one pixel back left; at the far-
-; left, or on the in-band default, one pixel right; on a blocked verdict
-; it stays exactly where the velocity put it. The nudge lands on marioX
-; ONLY -- the sprite-record mirror keeps the pre-nudge value.
+; the far-right edge and it is nudged one pixel back left; at the
+; far-left, or on the in-band default, one pixel right; on a blocked
+; verdict it stays exactly where the velocity put it. The nudge lands on
+; marioX ONLY -- the sprite-record mirror keeps the pre-nudge value.
 moveMarioX:
 2B02: 80              ADD     A,B                 ; new X = drift step + prior X
 2B03: 32 03 62        LD      ($6203),A           ; {hard.workRam+203} move Mario
@@ -9289,14 +9294,14 @@ loc_2bfd:
 ; Three gates first -- only on 25m, only while Mario is alive, and only
 ; while bit 0 of the cluster's event-gate scratch is clear -- and a live
 ; bonus of zero ends the pass. Then, with the bonus in hand: if bonusStart
-; minus 2 has fallen below the live bonus, hand straight to the stepped-
-; value entry; else if bit 1 of barrelClaimMode is set, hand to the clear-
-; then-mode-3 entry; else run a periodic phase test, matching the low five
-; bits of frame against a countdown of length difficulty, so the throw
-; rate rises with difficulty. On a match, dispatch the cluster head if
-; half of bonusStart has fallen below the live bonus, and otherwise fire
-; only on odd spinCount frames. So the throws are paced against the bonus,
-; not against a clock.
+; minus 2 has fallen below the live bonus, hand straight to the
+; stepped-value entry; else if bit 1 of barrelClaimMode is set, hand to
+; the clear-then-mode-3 entry; else run a periodic phase test, matching
+; the low five bits of frame against a countdown of length difficulty, so
+; the throw rate rises with difficulty. On a match, dispatch the cluster
+; head if half of bonusStart has fallen below the live bonus, and
+; otherwise fire only on odd spinCount frames. So the throws are paced
+; against the bonus, not against a clock.
 scheduleBarrelRelease:
 2C03: 3E 01           LD      A,$01               ; board mask: 25m only
 2C05: F7              RST     $30                 ; skip the routine on the other boards
@@ -9413,15 +9418,15 @@ loc_2c86:
 ; its way out, step the release animation; otherwise, if a release is
 ; armed, find a free barrel record and hand the claim on. Four gates
 ; decide, and three of them simply end the frame's work here -- a board
-; mask that admits the girder board only; Mario must be alive; an in-
-; progress latch set means a barrel already went out this pass, so control
-; goes straight to the release animation and NOTHING is scanned; and an
-; armed latch clear means there is nothing to place. With all four open it
-; walks the ten objArray67 records and stops at the first whose active
-; byte has BOTH low bits clear -- neither already in motion nor already
-; claimed -- handing that record and the countdown to the claim. The walk
-; COUNTS DOWN because the loop variable is not a cursor but the argument:
-; the claim derives the record's slot index from what is LEFT.
+; mask that admits the girder board only; Mario must be alive; an
+; in-progress latch set means a barrel already went out this pass, so
+; control goes straight to the release animation and NOTHING is scanned;
+; and an armed latch clear means there is nothing to place. With all four
+; open it walks the ten objArray67 records and stops at the first whose
+; active byte has BOTH low bits clear -- neither already in motion nor
+; already claimed -- handing that record and the countdown to the claim.
+; The walk COUNTS DOWN because the loop variable is not a cursor but the
+; argument: the claim derives the record's slot index from what is LEFT.
 driveBarrelRelease:
 2C8F: 3E 01           LD      A,$01               ; board mask: the girder board only
 2C91: F7              RST     $30                 
@@ -9715,9 +9720,9 @@ loc_2df1:
 ; gate with mask 0x04, which is the current board's bit only on board 3
 ; (75m), so 25m, 50m and 100m skip the whole routine; and the shared alive
 ; gate, requiring Mario to be alive and being processed. With both open it
-; seeds two scan cursors at objArray65 and actorSprites and calls the per-
-; object updater ten times; that updater reads the current object and its
-; paired sprite record through the cursors and, in its shared advance
+; seeds two scan cursors at objArray65 and actorSprites and calls the
+; per-object updater ten times; that updater reads the current object and
+; its paired sprite record through the cursors and, in its shared advance
 ; tail, steps the object cursor by 16 and the sprite cursor by 4, so ten
 ; calls sweep the whole array one object per pass. The board half is
 ; derivable right here -- mask 0x04 is board 3 and nothing else. WHICH
@@ -9777,14 +9782,14 @@ loc_2e29:
 ; the mid-string fall-through or from the arm that has just wrapped the
 ; string at its terminator. It first stores the current string pointer
 ; back into the record at +0x0E / +0x0F so the next pass resumes where
-; this one left off: that is what continues the arc. Then a single end-of-
-; travel test, taken only when BOTH halves hold -- the spring has reached
-; the far X limit AND the last string byte read was the terminator. On
-; that frame it is dropped: handed to the next state and given a
-; transition sound, one latch cleared and another asserted for three
-; frames. If either half is unmet the spring simply keeps going. Every
-; path then mirrors the spring's position into its paired sprite record
-; and advances both cursors.
+; this one left off: that is what continues the arc. Then a single
+; end-of-travel test, taken only when BOTH halves hold -- the spring has
+; reached the far X limit AND the last string byte read was the
+; terminator. On that frame it is dropped: handed to the next state and
+; given a transition sound, one latch cleared and another asserted for
+; three frames. If either half is unmet the spring simply keeps going.
+; Every path then mirrors the spring's position into its paired sprite
+; record and advances both cursors.
 advanceSpringArcAndDropAtTravelEnd:
 2E4B: DD 75 0E        LD      (IX+$0E),L          ; store the walk pointer so the arc continues
 2E4E: DD 74 0F        LD      (IX+$0F),H          
@@ -9845,8 +9850,8 @@ loc_2e9c:
 2EA1: 32 83 60        LD      ($6083),A           ; {hard.workRam+83} play the wrap sound for three frames
 2EA4: C3 4B 2E        JP      $2E4B               ; {code.advanceSpringArcAndDropAtTravelEnd}
 
-; The inactive-slot arm of the per-object update loop. It tests the one-
-; shot spawn request, bit 0 of spawnRequest. With no spawn pending the
+; The inactive-slot arm of the per-object update loop. It tests the
+; one-shot spawn request, bit 0 of spawnRequest. With no spawn pending the
 ; slot stays inactive and the scan simply advances. With one pending it
 ; CONSUMES the request -- clearing it so no other inactive slot also
 ; spawns this pass -- and seeds the slot: a fixed initial Y, an initial X
@@ -10003,13 +10008,13 @@ commitSpriteRecordAtMarioOffset:
 ; prepares the object record the caller points at, then falls into the
 ; shared record write. The object's collision half-extents on X and Y are
 ; set to fixed values, which is the box Mario has to walk into to pick it
-; up; its sprite is a fixed base tile carrying MARIO's current horizontal-
-; facing bit plus a fixed attribute, so the waiting hammer is drawn facing
-; the same way he is; and the current background tune is copied into
-; hammerSavedBgm, so whatever swaps in the hammer theme can put the old
-; one back afterwards. The shared write then lays the 4-byte sprite record
-; down at Mario's position plus the object's displacement and mirrors that
-; position back into the object record.
+; up; its sprite is a fixed base tile carrying MARIO's current
+; horizontal-facing bit plus a fixed attribute, so the waiting hammer is
+; drawn facing the same way he is; and the current background tune is
+; copied into hammerSavedBgm, so whatever swaps in the hammer theme can
+; put the old one back afterwards. The shared write then lays the 4-byte
+; sprite record down at Mario's position plus the object's displacement
+; and mirrors that position back into the object record.
 buildPendingHammerSprite:
 2F97: 3A 18 62        LD      A,($6218)           ; {hard.workRam+218} is a hammer waiting to be picked up?
 2F9A: 0F              RRCA                        
@@ -10127,14 +10132,15 @@ tileAddrForPixel:
 ; two packed bytes and bit 2 picks within it; on the bit-0-set family
 ; only, a selector with bit 2 set is decremented first. It then rotates
 ; the packed byte right two bits at a time until its low two bits match
-; the selector, and returns the field AFTER the match, carry set. A next-
-; field of 3 instead clears bit 2 of the original input, decrements it,
-; and returns 3 while that is still non-zero or 4 otherwise, carry clear.
-; Three of the four packed bytes are permutations of {0,1,2,3}; the fourth
-; is {0,0,1,2} and has no 3, so a selector of 3 against it -- or any
-; selector above 3 -- never matches and the rotate loops forever. A leaf,
-; and pure: it reads and writes no memory. Nothing here says the result is
-; an ANIMATION step; that reading comes from how callers consume it.
+; the selector, and returns the field AFTER the match, carry set. A
+; next-field of 3 instead clears bit 2 of the original input, decrements
+; it, and returns 3 while that is still non-zero or 4 otherwise, carry
+; clear. Three of the four packed bytes are permutations of {0,1,2,3}; the
+; fourth is {0,0,1,2} and has no 3, so a selector of 3 against it -- or
+; any selector above 3 -- never matches and the rotate loops forever. A
+; leaf, and pure: it reads and writes no memory. Nothing here says the
+; result is an ANIMATION step; that reading comes from how callers consume
+; it.
 nextAnimationStep:
 3009: 57              LD      D,A                 ; keep the input for the exit test
 300A: 0F              RRCA                        ; bit 0 of the input picks the family
@@ -10187,14 +10193,14 @@ loc_3031:
 
 ; Slide one indexed pair of playfield cells up a row, for the opening
 ; Kong-climb intro -- the intro animates by sliding a strip of the
-; playfield up the screen a tilemap row at a time, and this is one cell-
-; pair of that slide. It reads introScrollIndex and uses it as the offset
-; into two fixed video cell columns two rows apart, copying each indexed
-; cell to the cell one 32-column row above it, then steps the index down.
-; Calling it repeatedly walks the index down and slides a whole run of
-; cells up a row, cell by cell. Both copies go through a shared displaced-
-; copy primitive that leaves the index and the displacement alone, so they
-; are set once here and reused.
+; playfield up the screen a tilemap row at a time, and this is one
+; cell-pair of that slide. It reads introScrollIndex and uses it as the
+; offset into two fixed video cell columns two rows apart, copying each
+; indexed cell to the cell one 32-column row above it, then steps the
+; index down. Calling it repeatedly walks the index down and slides a
+; whole run of cells up a row, cell by cell. Both copies go through a
+; shared displaced-copy primitive that leaves the index and the
+; displacement alone, so they are set once here and reused.
 scrollClimbGraphicStep:
 304A: 11 E0 FF        LD      DE,$FFE0            ; minus one tilemap row -- the slide's step
 304D: 3A 8E 63        LD      A,($638E)           ; {hard.workRam+38E} which cell of the strip moves this call
@@ -10210,14 +10216,14 @@ scrollClimbGraphicStep:
 
 ; A generic addressing primitive. Three values arrive from the caller -- a
 ; base address, an index to add to it, and a signed displacement -- and
-; the byte at base-plus-index is copied to base-plus-index-plus-
-; displacement, so the destination is simply the source moved by the
-; displacement. Both additions are 16-bit and WRAP. In play it slides a
-; tilemap cell by one row, by being handed minus one row's worth of cells;
-; the display is rotated a quarter turn, so a tilemap row is not a row on
-; the glass. The routine itself knows nothing about rows or the screen --
-; which is why it is named for the addressing it does rather than for the
-; effect the caller gets out of it.
+; the byte at base-plus-index is copied to
+; base-plus-index-plus-displacement, so the destination is simply the
+; source moved by the displacement. Both additions are 16-bit and WRAP. In
+; play it slides a tilemap cell by one row, by being handed minus one
+; row's worth of cells; the display is rotated a quarter turn, so a
+; tilemap row is not a row on the glass. The routine itself knows nothing
+; about rows or the screen -- which is why it is named for the addressing
+; it does rather than for the effect the caller gets out of it.
 copyByteDisplaced:
 3064: 09              ADD     HL,BC               ; source = base plus the caller's index
 3065: 7E              LD      A,(HL)              ; read the byte to be moved
@@ -10957,12 +10963,12 @@ loc_3405:
 3405: DD 34 0F        INC     (IX+$0F)            ; step the counter up
 3408: C9              RET                         
 
-; Advance an object's animation sprite tile on a period-3 timer. A per-
-; object down-counter at record byte +0x15 counts every call, and while it
-; is still running the routine only ticks it down and stops. When it
-; reaches 0 it is reloaded to 2 and the object's sprite code at +0x07 is
-; stepped forward by one; that path returns WITHOUT also decrementing, so
-; the counter runs 0 -> 2 -> 1 -> 0 and the sprite advances once every
+; Advance an object's animation sprite tile on a period-3 timer. A
+; per-object down-counter at record byte +0x15 counts every call, and
+; while it is still running the routine only ticks it down and stops. When
+; it reaches 0 it is reloaded to 2 and the object's sprite code at +0x07
+; is stepped forward by one; that path returns WITHOUT also decrementing,
+; so the counter runs 0 -> 2 -> 1 -> 0 and the sprite advances once every
 ; three calls, not every other one. On the steps whose sprite code comes
 ; up with an all-ones low nibble, once every sixteen, bit 1 of the code is
 ; TOGGLED; because the nibble is all ones at that point the bit is set, so
@@ -11362,18 +11368,19 @@ loc_3eaa:
 3EC0: 3E 07           LD      A,$07               ; three or more -- code 7, the top of the scale
 3EC2: C9              RET                         
 
-; Count how many objects in an array overlap a probe point, within a per-
-; object rectangular window. Walks a run of fixed-stride records, skipping
-; any whose field +0 has bit 0 clear. For an active record: first axis:
-; |probeA - record+5| + 1 must be under the first threshold, or past that
-; still under the record's own window at +0x0a; second axis: tried only if
-; the first overlapped -- |probe+3 - record+3| must be under the second
-; threshold, or past it under the record's window at +9. Both axes
+; Count how many objects in an array overlap a probe point, within a
+; per-object rectangular window. Walks a run of fixed-stride records,
+; skipping any whose field +0 has bit 0 clear. For an active record: first
+; axis: |probeA - record+5| + 1 must be under the first threshold, or past
+; that still under the record's own window at +0x0a; second axis: tried
+; only if the first overlapped -- |probe+3 - record+3| must be under the
+; second threshold, or past it under the record's window at +9. Both axes
 ; overlapping bumps overlapCount. The caller clears that counter first and
 ; reads it back afterwards as an overlap-severity code, so the counter is
-; this routine's only observable effect. Each distance is the subtract-
-; then-negate-on-borrow idiom, byte-wide, so the unsigned distance falls
-; out without a signed compare. A count of 0 scans 256 records.
+; this routine's only observable effect. Each distance is the
+; subtract-then-negate-on-borrow idiom, byte-wide, so the unsigned
+; distance falls out without a signed compare. A count of 0 scans 256
+; records.
 countObjectOverlaps:
 3EC3: DD CB 00 46     BIT     0,(IX+$00)          ; the record's active flag
 3EC7: CA FA 3E        JP      Z,$3EFA             ; {code.loc_3efa} inactive -- nothing to test
@@ -11418,10 +11425,10 @@ loc_3efa:
 
 ; Paint a fixed two-tile decoration into the tilemap: tile code 0x9F into
 ; one video-RAM cell and 0x9E into the cell 0x20 lower in address,
-; unconditionally. The two are one screen row apart and the lower-
-; addressed one sits BELOW the other, so the pair is a two-tall glyph
-; stamped at a fixed spot. No inputs at all -- it reads no register and no
-; memory. A leaf.
+; unconditionally. The two are one screen row apart and the
+; lower-addressed one sits BELOW the other, so the pair is a two-tall
+; glyph stamped at a fixed spot. No inputs at all -- it reads no register
+; and no memory. A leaf.
 stampFixedTilePair:
 3F24: 21 AF 74        LD      HL,$74AF            ; the upper cell of the two-tall glyph
 3F27: 11 E0 FF        LD      DE,$FFE0            ; minus one screen row

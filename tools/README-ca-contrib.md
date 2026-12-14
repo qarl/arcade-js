@@ -17,6 +17,11 @@ row's description, replacing the `names.js`-derived one). Donkey Kong and The Pi
 pages were commented by hand before the generator could take them. Pooyan uses `ca-headers.md` and `ca-ram.md`
 for rows whose `names.js` text is evidence rather than a game fact.
 
+Generated prose drops the port's register-ABI words: "memory-only" and "IO-only" go, and "Live-in X"
+becomes "takes X as input" ("is the X live-in" becomes "is passed in X"); the leak scan rejects any
+that remain. Prose wraps without splitting a
+hyphenated or long word.
+
 A game in `CAMEL_CONST_GAMES` (pooyan, thepit) has every multi-word (`UPPER_SNAKE`) names.js constant in its generated prose
 rendered in camelCase, the form its pages name cells by.
 

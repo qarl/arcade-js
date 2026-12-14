@@ -239,8 +239,9 @@ loc_9144:
 ; tick the wave spawn cadence: decrement frame counter 0x605, on underflow
 ; BCD-count-down the phase 0x4 and reload; when the 0x4e phase gate
 ; passes, release one entry (index 0x91fe, seed 0x102/0x46/0x9f, run the
-; spawn chain unpackLevelNibbleTables/reseedStateTables/seedPerLaneSpikeAr
-; ray/clearReadyLatchPair/clearByte50), then trim 0x4e to its low 3 bits.
+; spawn chain
+; unpackLevelNibbleTables/reseedStateTables/seedPerLaneSpikeArray/clearReadyLatchPair/clearByte50),
+; then trim 0x4e to its low 3 bits.
 tickWaveSpawnCadence:
 9149: CE 05 06        DEC     $0605               ; {hard.workRam+605} tick down the frame counter and act only on underflow
 914C: 10 1B           BPL     $9169               ; {code.loc_9169}
@@ -393,9 +394,9 @@ loc_9268:
 926C: 10 E6           BPL     $9254               ; {code.loc_9254}
 926E: 60              RTS                         
 
-; reset leaf: blank the seven shot-depth cells loc_2df..loc_2df+6 top-
-; down, then clear seven scattered state flags loc_108, loc_109, loc_145,
-; loc_142, loc_144, loc_143 and loc_146.
+; reset leaf: blank the seven shot-depth cells loc_2df..loc_2df+6
+; top-down, then clear seven scattered state flags loc_108, loc_109,
+; loc_145, loc_142, loc_144, loc_143 and loc_146.
 clearShotTableAndStateFlags:
 926F: A2 06           LDX     #$06                
 9271: A9 00           LDA     #$00                
@@ -463,8 +464,8 @@ loc_92b4:
 92C2: 10 F0           BPL     $92B4               ; {code.loc_92b4}
 92C4: 60              RTS                         
 
-; re-seed game state: build search key loc_2b from loc_9f (or a POKEY-
-; random masked value via $60DA when >=98, then +1), walk the 4-byte
+; re-seed game state: build search key loc_2b from loc_9f (or a
+; POKEY-random masked value via $60DA when >=98, then +1), walk the 4-byte
 ; record table at $9604 from record 111 down to 3 loading source ptr
 ; loc_2c/loc_2d and dest ptr loc_3b/loc_3c per record, scan each source
 ; list (via dispatchRangeValueBySelector/dispatchCursorAdvanceBySelector)
@@ -695,9 +696,10 @@ dispatchRangeValueBySelector:
 9681: 48              PHA                         
 9682: 60              RTS                         ; computed jump into the selected coordinate-value helper
 
-; advance the source-list cursor: use selector 0x15e to pick a cursor-
-; advance helper (advanceListCursorByTwo/96cb/96c7) and tail-call it, pre-
-; seating A to the selected pointer's low byte for the Y-only handlers.
+; advance the source-list cursor: use selector 0x15e to pick a
+; cursor-advance helper (advanceListCursorByTwo/96cb/96c7) and tail-call
+; it, pre-seating A to the selected pointer's low byte for the Y-only
+; handlers.
 dispatchCursorAdvanceBySelector:
 9683: AE 5E 01        LDX     $015E               ; {hard.workRam+15E} load the cursor-advance helper selector
 9686: BD 9E 96        LDA     $969E,X             ; {hard.rom+69E} read the chosen advance helper's high byte
@@ -866,8 +868,8 @@ loc_9748:
 
 ; advance the rim rotation/spinner state: skip while fine-angle flag
 ; loc_201 bit7 set; take the delta from manual reading loc_50 (clamped to
-; band [0xe1,0x1f], then consumed) when loc_5 bit7 is set else the auto-
-; aim from aimSpinnerAtNearestEnemy; fold it into work cells
+; band [0xe1,0x1f], then consumed) when loc_5 bit7 is set else the
+; auto-aim from aimSpinnerAtNearestEnemy; fold it into work cells
 ; loc_2b/loc_2c, and on a live level (loc_111!=0) cap loc_2c to 0xef and
 ; saturate toward the stored sign on a sign flip; the high nibble becomes
 ; coarse angle loc_2a, ring sound cueRimRotationSound on a changed coarse
@@ -1534,9 +1536,9 @@ loc_9ade:
 seatCoordListPointer:
 9AEE: B9 02 9B        LDA     $9B02,Y             ; {hard.rom+B02} coordinate-list pointer low from the ROM table
 
-; seat the coordinate-list pointer entered one step in: store the caller-
-; supplied low byte straight into 0x2c, pull the high byte from ROM table
-; 0x9afd+Y into 0x2d, stash index at 0x2b, reload A from 0x29.
+; seat the coordinate-list pointer entered one step in: store the
+; caller-supplied low byte straight into 0x2c, pull the high byte from ROM
+; table 0x9afd+Y into 0x2d, stash index at 0x2b, reload A from 0x29.
 seatCoordListPointerWithLowByte:
 9AF1: 85 2C           STA     $2C                 ; {hard.workRam+2C} install the pointer low byte
 9AF3: B9 FD 9A        LDA     $9AFD,Y             ; {hard.rom+AFD} coordinate-list pointer high from the ROM table
@@ -1680,8 +1682,8 @@ endObjectMotionScript:
 9BCA: A9 00           LDA     #$00                
 9BCC: 8D 0A 01        STA     $010A               ; {hard.workRam+10A} clear the walk-continue flag to end this object's script
 
-; no-op leaf that returns immediately, occupying a slot in a computed-
-; dispatch set so selecting it falls straight back to the caller.
+; no-op leaf that returns immediately, occupying a slot in a
+; computed-dispatch set so selecting it falls straight back to the caller.
 noopDispatchStub:
 9BCF: 60              RTS                         
 
@@ -2375,8 +2377,8 @@ loc_9f80:
 ; (faceEnemyTowardPlayerSegment) then toggles bit6 of loc_283,x
 ; (toggleEnemyTurnSide), then runs the shared tail: on a live board
 ; (loc_111!=0) flip bit6 by ring depth via loc_2b9,x, mark loc_10b=0x66,
-; and continue into stepClimberSegmentAndHeading -- the flipper's lane-to-
-; adjacent-lane hop.
+; and continue into stepClimberSegmentAndHeading -- the flipper's
+; lane-to-adjacent-lane hop.
 flipEnemyLaneTowardTarget:
 9F81: 20 67 9D        JSR     $9D67               ; {code.faceEnemyTowardPlayerSegment} re-derive this slot's turn side to face the player segment
 9F84: 20 4F 9C        JSR     $9C4F               ; {code.toggleEnemyTurnSide} toggle the slot's turn-side bit
@@ -3081,10 +3083,10 @@ A413: A4 36           LDY     $36                 ; {hard.workRam+36}
 A415: 60              RTS                         
 
 ; age the timed-object table: if pending flag loc_116 is zero do nothing,
-; else clear it and advance each live slot's counter loc_312,i by the per-
-; type step $A44E[type], freeing a slot that reaches its per-type limit
-; $A448[type] (loc_30a,i=0) and re-raising loc_116 for any slot still
-; short.
+; else clear it and advance each live slot's counter loc_312,i by the
+; per-type step $A44E[type], freeing a slot that reaches its per-type
+; limit $A448[type] (loc_30a,i=0) and re-raising loc_116 for any slot
+; still short.
 ageTimedObjects:
 A416: AD 16 01        LDA     $0116               ; {hard.workRam+116} read the pending-animation flag
 A419: F0 2C           BEQ     $A447               ; {code.loc_a447} skip when nothing is animating
@@ -5427,9 +5429,9 @@ B159: 60              RTS
 ; emit a segmented vector run spanning the near-to-far cursor pair: stash
 ; A/X into loc_57/loc_56, seed loc_37 from the near cursor loc_14d,
 ; decrement loc_16e, and for each step (cursor +=2 until it reaches the
-; far cursor loc_14e) lay a header word (emitVectorWordTag70), a position-
-; derived marker (emitTaggedVectorWord 0x68 with segment (cur>>3)&7, 7->3,
-; 0 at the start) and the stashed coordinate pair
+; far cursor loc_14e) lay a header word (emitVectorWordTag70), a
+; position-derived marker (emitTaggedVectorWord 0x68 with segment
+; (cur>>3)&7, 7->3, 0 at the start) and the stashed coordinate pair
 ; (emitCoordinateVectorWord), then two fixed trailer words
 ; (drawSlotShapeWithHeader 0xd0,0x2c and emitCoordinateVectorWord
 ; 0x3f,0xf2).
@@ -5553,8 +5555,8 @@ B209: 4C 30 B2        JMP     $B230               ; {code.drawFrame} route the w
 loc_b20c:
 B20C: 60              RTS                         
 
-; computed-jump trampoline turned on by the vector housekeeping: the pre-
-; doubled selector in mode cell 0x1 picks one of twelve display-mode
+; computed-jump trampoline turned on by the vector housekeeping: the
+; pre-doubled selector in mode cell 0x1 picks one of twelve display-mode
 ; targets (drawFrame, $D804, $B8BA,...) from the word table and runs it,
 ; dissolved here into a direct TABLE[0x1>>1] select.
 dispatchDisplayModeHandler:
@@ -6301,8 +6303,8 @@ B697: 00 10 1F 28
 ; Builds slot x's screen position from loc_2df+x and segment base
 ; loc_3ce/loc_3de (segment loc_2b9+x), interpolating toward the next
 ; segment via b6fa when loc_2cc+x is negative, then folds deltas (c098),
-; lays the header (c765), appends the pair (bd3e), and emits a frame-
-; phased template word from $CEC8/$CEC9.
+; lays the header (c765), appends the pair (bd3e), and emits a
+; frame-phased template word from $CEC8/$CEC9.
 emitInterpolatedSlotVector:
 B69B: BD DF 02        LDA     $02DF,X             ; {hard.workRam+2DF} stage the slot's depth
 B69E: 85 57           STA     $57                 ; {hard.workRam+57}
@@ -6353,8 +6355,8 @@ B6F5: A4 A9           LDY     $A9                 ; {hard.workRam+A9}
 B6F7: 4C 59 DF        JMP     $DF59               ; {code.emitVectorWordAtOffset} emit the template vector word at the saved offset
 
 ; Scales a value by slot x's low-three-bit phase fraction (loc_2cc+x &
-; 0x07 into loc_2c) via three LSB-first conditional-add rounds with sign-
-; preserving right shifts.
+; 0x07 into loc_2c) via three LSB-first conditional-add rounds with
+; sign-preserving right shifts.
 scaleByPhaseFraction:
 B6FA: 85 29           STA     $29                 ; {hard.workRam+29} stash the input value
 B6FC: BD CC 02        LDA     $02CC,X             ; {hard.workRam+2CC}
@@ -7510,9 +7512,9 @@ C1C2: 60              RTS
 
 ; clear the working state before a tube-projection run: zero the zero-page
 ; scratch cells 0x78/0x80/0x81/0x88/0x90/0x91 and the math-coprocessor
-; input block 0x6080/0x6081/0x6083/0x6084/0x6085/0x6086/0x6087/0x6089/0x60
-; 8d/0x608e/0x608f/0x6090, then write 0x0f into the control latch 0x608c
-; to arm the coprocessor.
+; input block
+; 0x6080/0x6081/0x6083/0x6084/0x6085/0x6086/0x6087/0x6089/0x608d/0x608e/0x608f/0x6090,
+; then write 0x0f into the control latch 0x608c to arm the coprocessor.
 resetMathboxInputs:
 C1C3: A9 00           LDA     #$00                ; clear the zero-page projection scratch cells
 C1C5: 85 81           STA     $81                 ; {hard.workRam+81}
@@ -7551,8 +7553,8 @@ C22D: 06 03 01 04 00 05 05 05
 ; 0x68/0x69 (scale into 0x121) by mode 0x2, clear 0x66/0x67/0x10f/0x110
 ; and set 0x113=0x2c, then seed the per-lane vertex arrays
 ; 0x3ce/0x3de/0x3ee from ROM vertex tables 0xb97c/0xba7c/0xbb7c (clearing
-; 0x31a/0x33a/0x39a) and fill midpoint arrays 0x435/0x445 by rounding-
-; averaging adjacent lanes.
+; 0x31a/0x33a/0x39a) and fill midpoint arrays 0x435/0x445 by
+; rounding-averaging adjacent lanes.
 buildTubeLaneCoords:
 C235: A6 3D           LDX     $3D                 ; {hard.workRam+3D} index the player's progress slot
 C237: B5 46           LDA     $46,X               ; {hard.workRam+46} read the per-slot level value
@@ -8322,8 +8324,8 @@ C6C6: 60              RTS
 
 ; Emits one enemy-slot vector entry keyed by kind byte loc_3ac+loc_38:
 ; four blank+0x71 pairs when inactive, else seats loc_57/loc_56/loc_58,
-; clamps depth via c453, runs c098/c73c, and appends a random ($60CA-
-; selected) or fixed marker word per loc_39a bit6.
+; clamps depth via c453, runs c098/c73c, and appends a random
+; ($60CA-selected) or fixed marker word per loc_39a bit6.
 emitEnemySlotEntry:
 C6C7: A6 38           LDX     $38                 ; {hard.workRam+38} index by the active enemy slot
 C6C9: BD AC 03        LDA     $03AC,X             ; {hard.workRam+3AC} read the slot's depth/kind byte
@@ -10282,8 +10284,8 @@ DA08: 90 D0           BCC     $D9DA               ; {code.loc_d9da} cover throug
 ; every byte into a per-bank checksum seeded with the bank index (strobing
 ; watchdog 0x5000 per page), land the 12 checksums from 0x7d; if bank 0's
 ; checksum is nonzero arm the error tone (0x60c4/0x60c5); then settle each
-; entropy register (0x60ca->0x7a, 0x60da->0x7b) storing only when six re-
-; reads match, and continue into runSelfTestLoop.
+; entropy register (0x60ca->0x7a, 0x60da->0x7b) storing only when six
+; re-reads match, and continue into runSelfTestLoop.
 checksumRomAndSettleEntropy:
 DA0A: A9 00           LDA     #$00                
 DA0C: A8              TAY                         
@@ -10911,8 +10913,8 @@ DDDB: 60              RTS
 DDDC: 73 00 09 0A 15 16 22 15 06 15 07 06 04
 
 ; queue a blanked write (erase) of the single region on bit 0x04 by
-; feeding mask 0x04 into the blank-mode merge $DDF3 (which forces blank-
-; flag 0x1c6=0xff then ORs the mask into 0x1c7/0x1c8).
+; feeding mask 0x04 into the blank-mode merge $DDF3 (which forces
+; blank-flag 0x1c6=0xff then ORs the mask into 0x1c7/0x1c8).
 queueEaromRegionErase:
 DDE9: A9 04           LDA     #$04                ; select the EAROM region on bit mask 0x04
 DDEB: D0 06           BNE     $DDF3               ; {code.requestEaromBlankWrite} request a blanked (erase) write of that region

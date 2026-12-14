@@ -2192,9 +2192,9 @@ drawActorWalkFrame:
 19FF: C3 5B 1B        JP      $1B5B               ; {code.stageObjectSpriteRecord} build the display record
 
 ; Vertical move (climb / dig-down) + tile resolve. Collects crystals and
-; diamonds; at the top rung with a diamond in hand it latches board-
-; complete. Held motionless while the movement-blocker flag is set by an
-; overlapping falling hazard.
+; diamonds; at the top rung with a diamond in hand it latches
+; board-complete. Held motionless while the movement-blocker flag is set
+; by an overlapping falling hazard.
 stepObjectAndResolveTile:
 1A02: 3A 80 80        LD      A,($8080)           ; {hard.workRam+80} read the climb blocker flag
 1A05: A7              AND     A                   
@@ -5582,8 +5582,8 @@ loc_3e2d:
 4612: 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24
 4622: 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24
 
-; Save the active player's record (level, lives, score) into the per-
-; player mirror.
+; Save the active player's record (level, lives, score) into the
+; per-player mirror.
 saveActivePlayerRecord:
 4632: FD 21 28 80     LD      IY,$8028            ; point at the live game record
 4636: DD 21 29 80     LD      IX,$8029            ; point at player 1's backup slot
