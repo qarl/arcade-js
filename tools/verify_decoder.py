@@ -23,7 +23,7 @@ those are reported separately rather than counted as mismatches -- its `-u`
 handling of undocumented prefix forms is not hardware-faithful.
 
 Usage:
-    python3 tools/verify_decoder.py [--rom games/dkong/rom/maincpu.bin]
+    python3 tools/verify_decoder.py --rom games/<game>/rom/maincpu.bin --blocks games/<game>/out/blocks.def --entrypoints games/<game>/entrypoints.json
 """
 
 import argparse
@@ -139,7 +139,7 @@ def check_rom(rom: str, blocks: str, entrypoints: str) -> int:
     # entrypoints file is per-game and comes from --entrypoints so this check
     # is correct for `make verify GAME=<other>`, not just dkong.
     ep = entrypoints
-    if os.path.exists(ep):
+    if ep:
         with open(ep) as f:
             for e in json.load(f):
                 # Must mirror trace.py's ingestion exactly, including the
@@ -183,10 +183,14 @@ def check_rom(rom: str, blocks: str, entrypoints: str) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rom", default="games/dkong/rom/maincpu.bin")
-    ap.add_argument("--blocks", default="games/dkong/out/blocks.def")
-    ap.add_argument("--entrypoints", default="games/dkong/entrypoints.json")
+    # No defaults, and the entrypoints file must exist: it has to match the one the trace used.
+    ap.add_argument("--rom", required=True)
+    ap.add_argument("--blocks", required=True)
+    ap.add_argument("--entrypoints", required=True)
     args = ap.parse_args()
+    if not os.path.exists(args.entrypoints):
+        print(f"verify_decoder.py: entrypoints file not found: {args.entrypoints}", file=sys.stderr)
+        return 2
 
     if not os.path.exists(Z80DASM):
         print(f"z80dasm not found at {Z80DASM}", file=sys.stderr)

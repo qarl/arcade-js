@@ -39,7 +39,7 @@ normally, so its callers' fallthrough is not code. Because that answer
 depends on the answers for routines it calls, we iterate to a fixpoint.
 
 Usage:
-    python3 tools/trace.py [--rom games/dkong/rom/maincpu.bin] [--out games/dkong/out]
+    python3 tools/trace.py --rom games/<game>/rom/maincpu.bin --out games/<game>/out (--entrypoints games/<game>/entrypoints.json | --no-entrypoints) [--cpu 8080]
 """
 
 import argparse
@@ -858,9 +858,12 @@ def _selftest() -> int:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rom", default="games/dkong/rom/maincpu.bin")
-    ap.add_argument("--out", default="games/dkong/out")
-    ap.add_argument("--entrypoints", default="games/dkong/entrypoints.json")
+    # No defaults: a default game's paths once seeded another game's trace with Donkey Kong's entry points.
+    ap.add_argument("--rom")
+    ap.add_argument("--out")
+    ap.add_argument("--entrypoints", help="this game's entrypoints.json; it must exist")
+    ap.add_argument("--no-entrypoints", action="store_true",
+                    help="trace from the reset and interrupt vectors only (a game with no recorded entry points)")
     ap.add_argument("--selftest", action="store_true",
                     help="prove the dispatch depth accounting can fail, then exit")
     ap.add_argument("--cpu", default="z80", choices=["z80", "8080"],
@@ -871,6 +874,14 @@ def main():
         # Deliberately does not open args.rom: the fixture is synthetic and the
         # accounting under test is game-independent.
         sys.exit(_selftest())
+
+    missing = [f for f, v in (("--rom", args.rom), ("--out", args.out)) if not v]
+    if missing:
+        sys.exit(f"trace.py: {' and '.join(missing)} required")
+    if bool(args.entrypoints) == args.no_entrypoints:
+        sys.exit("trace.py: give --entrypoints <this game's entrypoints.json> or --no-entrypoints")
+    if args.entrypoints and not os.path.exists(args.entrypoints):
+        sys.exit(f"trace.py: entrypoints file not found: {args.entrypoints}")
 
     # Select the decoder (additive; default z80 leaves every existing game untouched). The 8080 decoder
     # returns the same Instr/kind shape, so the Tracer's control-flow logic is unchanged.
@@ -893,7 +904,7 @@ def main():
 
     # Discovered entry points (jump-table targets etc.) accumulate here so the
     # trace can be re-run as coverage grows.
-    if os.path.exists(args.entrypoints):
+    if args.entrypoints:
         with open(args.entrypoints) as f:
             for e in json.load(f):
                 # Execution-trace run starts are evidence of CODE, not of a
