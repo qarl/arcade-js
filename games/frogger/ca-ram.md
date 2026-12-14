@@ -1,0 +1,5 @@
+805c	fly-bonus popup record (805c-805f); $2673 fills it when the frog lands in the home bay showing the fly, sets the celebration countdown HOME_GOAL_SPRITE_ARM_CELL (0x8340) to 0xA0 and adds the bonus, and clearFourByteCounterBlock zeros it when that countdown runs out
+83d6	top-level game mode; the main loop at $0341 compares it with 2 and calls dispatchGameModeFrame when it is 2 or more, and coldStartClearPlayRamAndSetMode sets it to 3 (the score-ranking screen)
+8004	hold flag / object-frog hit flag; stampHomeBaySlot stamps the slot but leaves the selector pending when non-zero, flagSpriteObjectFrogHit sets it to 1 (with the global motion gate 0x842c) when a sprite object overlaps the frog
+83ed	player-1 score word (16-bit); $0F69 reads it as one of the two players' scores to rank and pack, renderScoreHeader draws it in the 1-UP column (0x83ef is the high score)
+83fb	packed rank-code pair (0x83fb low, 0x83fc high); packScoreRankPair stores the larger score's rank code at 0x83fb and the smaller's at 0x83fc, and placeScoreRankMarkers reads the pair to stamp the rank markers

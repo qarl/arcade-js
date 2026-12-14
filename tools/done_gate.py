@@ -581,7 +581,7 @@ def check_browser(game):
 # Opt-in per game, like STRICT_TAG_GAMES: enrolling a game is a deliberate, reviewed step, and a game is enrolled
 # in the SAME unit that makes its pages pass -- never flip a DONE game's ship status red before its fix lands. A
 # non-enrolled game's measurement is still printed, as info, and does not change its verdict.
-DISASM_GAMES = {"centiped", "dkong", "galaxian", "invaders", "pooyan", "tempest", "timeplt"}
+DISASM_GAMES = {"centiped", "dkong", "frogger", "galaxian", "invaders", "pooyan", "tempest", "timeplt"}
 CA_DIR = "contrib/computerarcheology"
 CA_PAGES = ("Code.md", "RAMUse.md")   # the GENERATED pages; Hardware.md/README.md are hand-authored (below)
 

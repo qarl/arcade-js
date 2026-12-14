@@ -80,7 +80,8 @@ loc_0031:
 
 ; tilemap-clear primitive: fill the 32x32 tilemap (1024 contiguous cells
 ; from VRAM_BASE 0xa800 through 0xabff) with the blank tile 0x10; the
-; ROM's per-row busy delay is timing-only. Memory-only
+; ROM's per-row busy delay paces the clear across ~48 displayed frames.
+; Memory-only
 clearTilemapToTile16:
 0038: 11 10 20        LD      DE,$2010            ; E is the blank tile $10; D counts down the 32 tilemap rows
 003B: 21 00 A8        LD      HL,$A800            ; the base of the tilemap
@@ -396,7 +397,7 @@ loc_022f:
 loc_0235:
 0235: CD 70 29        CALL    $2970               ; {code.driveSpriteObjectCluster} update the sprite-object cluster
 0238: CD C7 1F        CALL    $1FC7               ; {code.tickGatedCountdown} tick the gated countdown
-023B: CD 92 02        CALL    $0292               ; {code.loc_0292} drain the frog-spawn ready delay
+023B: CD 92 02        CALL    $0292               ; {code.tickFrogRespawnDelay} drain the frog-spawn ready delay
 023E: 3A 97 82        LD      A,($8297)           ; {hard.workRam+297} the home-reveal countdown, reused as a column selector
 0241: A7              AND     A                   
 0242: C4 A2 06        CALL    NZ,$06A2            ; {code.stampHomeBayFrogByColumn} stamp that home bay's frog
@@ -426,7 +427,7 @@ loc_025e:
 0268: ED B0           LDIR                        ; propagate the clear across all five
 026A: AF              XOR     A                   
 026B: 32 5C 82        LD      ($825C),A           ; {hard.workRam+25C} reset the filled-bay count
-026E: CD D3 05        CALL    $05D3               ; {code.loc_05d3} run the board-complete handler
+026E: CD D3 05        CALL    $05D3               ; {code.armBoardCompleteReveal} run the board-complete handler
 0271: C3 45 02        JP      $0245               ; {code.loc_0245} to the epilogue
 
 loc_0274:
@@ -440,10 +441,15 @@ loc_0274:
 0286: ED B0           LDIR                        ; propagate the clear across all five
 0288: AF              XOR     A                   
 0289: 32 5D 82        LD      ($825D),A           ; {hard.workRam+25D} reset player 2's bay count
-028C: CD D3 05        CALL    $05D3               ; {code.loc_05d3} run the board-complete handler
+028C: CD D3 05        CALL    $05D3               ; {code.armBoardCompleteReveal} run the board-complete handler
 028F: C3 45 02        JP      $0245               ; {code.loc_0245} to the epilogue
 
-loc_0292:
+; frog-spawn / ready delay: count the in-play countdown word
+; INPLAY_COUNTDOWN_WORD (0x829d, seeded 0x20 at frog start) down by one
+; and, when it reaches zero, clear the expiry flag COUNTDOWN_EXPIRY_FLAG
+; (0x83ae); the NMI spawns the frog once it drains. Not the time bar (that
+; reads TIME_REMAINING_P1/P2 0x83e5/0x83e6). Memory-only
+tickFrogRespawnDelay:
 0292: 2A 9D 82        LD      HL,($829D)          ; {hard.workRam+29D} read the ready-delay countdown word
 0295: 7C              LD      A,H                 
 0296: B5              OR      L                   ; fold the two bytes together to test the whole word for zero
@@ -538,11 +544,10 @@ loc_02df:
 033C: 3E FF           LD      A,$FF               
 033E: CD 94 07        CALL    $0794               ; {code.issueSoundCommand} strobe command 0xff -- sound is now live
 
-; the foreground main loop as a vblank coroutine: drain the idempotent
-; foreground to its per-frame fixed point, then yield so the engine fires
-; the NMI at the pace tail. Each drain runs the loop body twice — one pass
-; is the steady-state fixed point, the second settles the life-restart
-; cascade and is a no-op otherwise
+; foreground main loop head: run the mode dispatcher for modes 2 and up,
+; repaint the score header and credit line, run the once-per-life play-
+; start setup, and reseed the hop-step and hop-length constants before
+; falling into the pace tail
 drainForegroundThenYieldEachVblank:
 0341: 3A D6 83        LD      A,($83D6)           ; {hard.workRam+3D6} read the top-level game mode
 0344: FE 02           CP      $02                 ; the intro and score-ranking modes sit at 2 and up
@@ -567,11 +572,9 @@ drainForegroundThenYieldEachVblank:
 0366: 23              INC     HL                  
 0367: 77              LD      (HL),A              
 
-; the pace-tail re-entry, 0x0368, reached as `jp 0x0368` by every branch
-; of the in-play tree once it has finished a frame's foreground. As a
-; coroutine it runs nothing and hands control back to the driver, so the
-; driver — not a busy-delay loop — decides when the pass is done and the
-; frame yields
+; foreground pace tail, reached by jp 0x0368 from every branch of the in-
+; play tree: spin out the pass delay held in 0x83c7, then dispatch the in-
+; game frame or scan the START buttons
 endForegroundPassAtPaceTail:
 0368: 2A C7 83        LD      HL,($83C7)          ; {hard.workRam+3C7} the spin-delay count that paces one main-loop pass
 
@@ -925,7 +928,14 @@ coldStartClearPlayRamAndSetMode:
 05CD: CD EB 07        CALL    $07EB               ; {code.forceClearPlayerWorkRam} unconditional frog/bay wipe -- clean even where the guarded one skipped
 05D0: C3 68 03        JP      $0368               ; {code.endForegroundPassAtPaceTail} tail into the main loop's pace tail -- resume free-running
 
-loc_05d3:
+; board-completion re-arm, fired for whichever player fills all five home
+; bays: set BOARD_ADVANCE_REQUEST (0x826d), PLAYER_START_DEMO_FLAG
+; (0x825a) and FROG_STATE_DEMO_FLAG (0x83cd) =1, clear
+; TWO_PLAYER_START_FLAG (0x825b) and BOARD_LAYOUT_GATE (0x83ea) =0, and
+; seed the home-reveal countdown HOME_REVEAL_COUNTDOWN (0x8297) =255 with
+; its delay timer HOME_REVEAL_DELAY_TIMER (0x8298) =0x40 (which then times
+; the board-complete reveal animation). Memory-only
+armBoardCompleteReveal:
 05D3: 3E 01           LD      A,$01               
 05D5: 32 6D 82        LD      ($826D),A           ; {hard.workRam+26D} request the next board -- the between-boards setup acts on it and clears it
 05D8: 32 5A 82        LD      ($825A),A           ; {hard.workRam+25A} mark the player's frog non-live for the reveal -- the per-player start/demo flag
@@ -1326,8 +1336,9 @@ clearActivePlayerWorkRam:
 07EA: C8              RET     Z                   ; one player keeps its work RAM intact -- otherwise fall into the force-clear
 
 ; Unconditional force-clear of the current player's work RAM: zero the
-; frog object block from FROG_X (0x8044-0x8063) and the home-bay gate
-; block HOME_BAY_GATE_BLOCK (0x8420-0x842b), no guard. Memory-only
+; frog object block from FROG_X (0x8044-0x8063) and the player-work
+; scratch block PLAYER_WORK_SCRATCH_8420 (0x8420-0x842b), no guard.
+; Memory-only
 forceClearPlayerWorkRam:
 07EB: AF              XOR     A                   ; clear A -- the zero poked into every gate byte
 07EC: 21 44 80        LD      HL,$8044            ; point at the frog object block base FROG_X
@@ -2181,10 +2192,10 @@ loc_0bf9:
 0C13: FE 06           CP      $06                 ; past rank 5?
 0C15: 20 C9           JR      NZ,$0BE0            ; {code.loc_0be0} not yet -- draw the next row
 
-; Mode-3 SCORE RANKING final-strip tail: zeros the strip state cell
-; MODE3_STRIP_STATE (0x8039), then blits the 15-tile final strip from
-; MODE3_FINAL_STRIP_SRC (0x2f4d) up VRAM column MODE3_FINAL_STRIP_VRAM
-; (0xaafc) via copyRunUpTileColumn. Reached by fall-through from
+; Mode-3 SCORE RANKING final-strip tail: zeros OBJECT_ANIM_STATE_8039
+; (0x8039), then blits the 15-tile final strip from MODE3_FINAL_STRIP_SRC
+; (0x2f4d) up VRAM column MODE3_FINAL_STRIP_VRAM (0xaafc) via
+; copyRunUpTileColumn. Reached by fall-through from
 ; renderMode3ScoreRankingScreen and directly from dispatchGameModeFrame
 ; once mode 3 is already set up. Memory-only
 blitMode3FinalStrip:
@@ -2202,18 +2213,22 @@ blitMode3FinalStrip:
 
 ; For each of the two bytes of the packed rank field INTRO_DIGIT_FIELD
 ; (0x83fb) -- low then high -- that is nonzero, writes the constant marker
-; tile 0x04 into work-RAM page 0x80 at offset 48-value via $0C4A; a zero
-; byte writes nothing (the value is encoded as a position, not a rendered
-; numeral). Consumed on the mode-3 ranking display, whose rank codes
-; packScoreRankPair produces. Memory-only
+; tile 0x04 into work-RAM page 0x80 at offset 48-value via
+; stampRankMarkerIfPlaced; a zero byte writes nothing (the value is
+; encoded as a position, not a rendered numeral). Consumed on the mode-3
+; ranking display, whose rank codes packScoreRankPair produces. Memory-
+; only
 placeScoreRankMarkers:
 0C3D: 26 80           LD      H,$80               ; the work-RAM page the two markers land in -- not a tilemap page
 0C3F: ED 4B FB 83     LD      BC,($83FB)          ; {hard.workRam+3FB} both players' rank codes -- larger score's into C, smaller's into B
 0C43: 11 04 30        LD      DE,$3004            ; the row base 48 in D, the constant marker tile in E
-0C46: CD 4A 0C        CALL    $0C4A               ; {code.loc_0c4a} stamp the higher score's marker -- its rank code picks the row, a zero code stamps nothing
+0C46: CD 4A 0C        CALL    $0C4A               ; {code.stampRankMarkerIfPlaced} stamp the higher score's marker -- its rank code picks the row, a zero code stamps nothing
 0C49: 48              LD      C,B                 ; the smaller score's rank code into C, then fall through to stamp its marker too
 
-loc_0c4a:
+; Stores byte E into RAM page H at row (D-C), writing nothing when C==0.
+; The sole caller (placeScoreRankMarkers) passes H=0x80, so this writes
+; work RAM at 0x80(D-C), not a tilemap tile. Takes D, C and E as inputs
+stampRankMarkerIfPlaced:
 0C4A: 7A              LD      A,D                 ; the row base the rank code steps down from
 0C4B: 91              SUB     C                   ; step down by the rank code to pick the target row
 0C4C: BA              CP      D                   ; the difference back against the base -- equal only when the code was zero
@@ -4359,13 +4374,13 @@ orchestrateCollisionsAndFrogInput:
 1A59: 28 34           JR      Z,$1A8F             ; {code.loc_1a8f} not in a game -- skip the whole collision/creature body straight to the shared exit
 1A5B: CD BB 28        CALL    $28BB               ; {code.mountOrKillFrogOnTwoPairFigure} frog-vs-diver box test -- ride the surfacing diver or die
 1A5E: CD 1D 29        CALL    $291D               ; {code.animateTwoPairFigure} advance the diver figure's 2x2 tile animation
-1A61: CD EA 27        CALL    $27EA               ; {code.loc_27ea} the dive-animation driver -- paints the descending column
+1A61: CD EA 27        CALL    $27EA               ; {code.driveDiveAnimByLevel} the dive-animation driver -- paints the descending column
 1A64: CD A6 26        CALL    $26A6               ; {code.animateFlyEatCollision} the tongue / fly-eat collision state machine
 1A67: CD 06 29        CALL    $2906               ; {code.enqueueLaneScrollSyncedCommand} queue the lane-scroll sound when a lane wraps
 1A6A: 3A 40 83        LD      A,($8340)           ; {hard.workRam+340} read the goal-sprite timing arm
 1A6D: A7              AND     A                   
 1A6E: C4 9F 1A        CALL    NZ,$1A9F            ; {code.loc_1a9f} only while armed, tick the goal-sprite timer down
-1A71: CD EB 23        CALL    $23EB               ; {code.loc_23eb} step the home-bay slot cursor -- which bay the empty-bay creature draws into
+1A71: CD EB 23        CALL    $23EB               ; {code.advanceHomeBaySlotCursor} step the home-bay slot cursor -- which bay the empty-bay creature draws into
 1A74: 3A B7 83        LD      A,($83B7)           ; {hard.workRam+3B7} read the level / life count
 1A77: CB 47           BIT     0,A                 ; its low bit picks the empty-bay creature -- gator or fly
 1A79: CA AD 1A        JP      Z,$1AAD             ; {code.loc_1aad} bit clear -- take the gator path
@@ -4432,7 +4447,7 @@ scanFrogInputAndDispatchHop:
 1AD4: 28 08           JR      Z,$1ADE             ; {code.loc_1ade} drained -- input is live this frame
 1AD6: 3D              DEC     A                   ; tick one frame off the input lock
 1AD7: 32 68 82        LD      ($8268),A           ; {hard.workRam+268}
-1ADA: CD EB 23        CALL    $23EB               ; {code.loc_23eb} step the home-bay slot cursor while input stays locked
+1ADA: CD EB 23        CALL    $23EB               ; {code.advanceHomeBaySlotCursor} step the home-bay slot cursor while input stays locked
 1ADD: C9              RET                         ; still locked -- done for the frame
 
 loc_1ade:
@@ -4639,7 +4654,7 @@ loc_1c07:
 ; FROG_HOP_VERTICAL_DELTA 0x8254) and stamp moving sprite 0x1C into
 ; FROG_SPRITE_CODE (0x8045). Memory-only
 advanceFrogHopUp:
-1C0D: CD EB 23        CALL    $23EB               ; {code.loc_23eb} step the home-bay slot cursor one frame -- its result is discarded here
+1C0D: CD EB 23        CALL    $23EB               ; {code.advanceHomeBaySlotCursor} step the home-bay slot cursor one frame -- its result is discarded here
 1C10: 3A 4D 82        LD      A,($824D)           ; {hard.workRam+24D} read the up-hop arrival latch
 1C13: A7              AND     A                   ; test it
 1C14: C0              RET     NZ                  ; already arrived this press -- leave the frog put, one hop per press
@@ -5785,8 +5800,8 @@ driveInPlayFrameUpdate:
 2366: CD C7 1F        CALL    $1FC7               ; {code.tickGatedCountdown} tick the board-transition hold timer
 2369: CD B7 14        CALL    $14B7               ; {code.moveLaneObjectsAndCarryFrog} runs last -- shift every lane object and carry a riding frog along with it
 
-; ---- $236C-$236C: data ----
-236C: C9
+loc_236c:
+236C: C9              RET                         
 
 ; attract-demo scripted hop-begin driver (GAME_MODE 0x83d6 == 1, PLAY_FLAG
 ; 0x83fe == 0): returns while input is locked (GATED_COUNTDOWN_ENABLE_FLAG
@@ -5868,7 +5883,10 @@ loc_23e6:
 23E7: 32 99 82        LD      ($8299),A           ; {hard.workRam+299}
 23EA: C9              RET                         
 
-loc_23eb:
+; home-bay slot cursor step: advance HOME_BAY_SLOT_CURSOR (0x8123) by 1,
+; wrapping to 0 at 6 (mod-6); the home-bay stampers read it as the 1..5
+; home-slot index.
+advanceHomeBaySlotCursor:
 23EB: 3A 23 81        LD      A,($8123)           ; {hard.workRam+123} read the home-bay slot cursor
 23EE: 3C              INC     A                   ; step the cursor to the next home bay
 23EF: 32 23 81        LD      ($8123),A           ; {hard.workRam+123} store the stepped cursor
@@ -6631,7 +6649,14 @@ clearFlySpriteBlock:
 27E8: 77              LD      (HL),A              ; clear the Y -- an all-zero descriptor draws nowhere, so the goal-celebration creature vanishes
 27E9: C9              RET                         
 
-loc_27ea:
+; dive-animation driver, called from the collision orchestrator only in
+; play: dispatches on the level/lives count LIVES_COUNT (0x83b7) -- below
+; 2 is a no-op, at or above 5 hands to the high-phase arm
+; (armDiveHighPhase), and 2..4 runs a one-shot surface re-arm
+; (resetDiveSurfaceCounter) when FIGURE_ANIM_PHASE (0x8101) == 0 before
+; continuing into the shared surface-timer step (stepDiveSurfaceTimer);
+; dive frames blit to VRAM 0xa806.
+driveDiveAnimByLevel:
 27EA: 3A B7 83        LD      A,($83B7)           ; {hard.workRam+3B7} the level count that selects which of three diver bands runs
 27ED: FE 02           CP      $02                 
 27EF: DA 73 28        JP      C,$2873             ; {code.loc_2873} below level 2 -- no diver to arm yet, return
@@ -6870,8 +6895,7 @@ loc_28ef:
 ; (0x8300)) only when a game is in play (PLAY_FLAG (0x83fe) set), the
 ; lane-control byte LANE_CONTROL_SPEED_7 (0x81a2) is in [0x02,0x0e], and
 ; the lane-scroll byte LANE_RUN_SCROLL_POS (0x8140) is 0. The gate reads
-; lane data, not frog state (overturns the earlier frog-on-log-edge-blit
-; reading). Memory-only
+; lane data, not frog state.
 enqueueLaneScrollSyncedCommand:
 2906: 3A FE 83        LD      A,($83FE)           ; {hard.workRam+3FE} read the in-play flag
 2909: A7              AND     A                   ; test it
@@ -7000,13 +7024,13 @@ loc_29b1:
 
 ; Sprite-object dispatcher A: for one record IX / slot IY, run the five
 ; per-slot arms in ROM order — spawnSpriteObjectArmA (0x2a6a),
-; animateSpriteObjectFrame (0x29c9), $29F9 (0x29f9),
+; animateSpriteObjectFrame (0x29c9), moveSpriteObjectArmA (0x29f9),
 ; placeSpriteObjectSlotAndRetire (0x2af3), flagSpriteObjectFrogHit
 ; (0x2b58). Memory-only
 dispatchSpriteObjectArmsA:
 29B9: CD 6A 2A        CALL    $2A6A               ; {code.spawnSpriteObjectArmA} reveal or park this object when its spawn timer expires -- run first so a freshly armed object still animates and moves this frame
 29BC: CD C9 29        CALL    $29C9               ; {code.animateSpriteObjectFrame} advance the creature's two-tile animation frame
-29BF: CD F9 29        CALL    $29F9               ; {code.loc_29f9} drift the creature along its lane between the band edges -- frozen once a frog hit is latched
+29BF: CD F9 29        CALL    $29F9               ; {code.moveSpriteObjectArmA} drift the creature along its lane between the band edges -- frozen once a frog hit is latched
 29C2: CD F3 2A        CALL    $2AF3               ; {code.placeSpriteObjectSlotAndRetire} stage the object into its hardware sprite slot, recycling it on the fold-wrap
 29C5: CD 58 2B        CALL    $2B58               ; {code.flagSpriteObjectFrogHit} test the staged object against the frog -- run last, so it sees the final position
 29C8: C9              RET                         
@@ -7043,7 +7067,14 @@ loc_29db:
 29F4: FD 36 06 04     LD      (IY+$06),$04        ; and the second entry's color byte -- both hardware halves share it
 29F8: C9              RET                         ; both tiles staged -- the machine mirrors the slot into the sprite hardware next frame
 
-loc_29f9:
+; Sprite-object motion arm (IX = object record, IY = sprite slot): runs
+; while the record is active ((IX+6)!=0) and the global motion gate
+; (0x842c) is 0; counts down the (IX+9) move timer (reload 8) and, on
+; expiry, either -- past sprite row 96 ((IY+3)>=96) -- steps (IX+3) by
+; +/-2 per facing, or drifts (IX+2) toward the free-running position
+; counter FREE_RUNNING_POS_COUNTER (0x8014), flipping the
+; direction/sprite-flip bit (IX+5)/(IY+1) at the turn.
+moveSpriteObjectArmA:
 29F9: DD 7E 06        LD      A,(IX+$06)          ; read the object's active flag
 29FC: B7              OR      A                   
 29FD: C8              RET     Z                   ; a zeroed record has nothing to move -- bail
@@ -7281,7 +7312,7 @@ loc_2b36:
 ; equals the frog row FROG_Y (0x8047); it takes the slot X (IY+0), biased
 ; +16 when the direction bit (IX+5) is set, and if that lands within
 ; [0,16) of the frog X FROG_X (0x8044) raises the kill/hold flag HOLD_FLAG
-; (0x8004) and the global gate $842C (0x842c). Memory-only
+; (0x8004) and the global gate (0x842c). Memory-only
 flagSpriteObjectFrogHit:
 2B58: DD 7E 06        LD      A,(IX+$06)          ; the object's active-state byte
 2B5B: B7              OR      A                   

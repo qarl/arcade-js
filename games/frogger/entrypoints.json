@@ -443,5 +443,10 @@
     "addr": "0x09a6",
     "why": "loc_0942 fall-through after the 0x0faf dispatcher call at 0x09a3 (xor a; ld (0x825a),a)",
     "provenance": "return-site the static tracer could not follow past the jp(hl) in loc_0faf; loc_0faf is a `call` that returns"
+  },
+  {
+    "addr": "0x236c",
+    "why": "return point of CALL $14B7 at $2369 (the RET ending driveInPlayFrameUpdate), where the descent stops",
+    "provenance": "static: a CALL's return point; not MAME-checked (the sound-CPU ROMs needed to run frogger in MAME are not in this repo)"
   }
 ]

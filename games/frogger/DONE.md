@@ -99,3 +99,11 @@ Proposer≠confirmer: this DONE.md's commit is re-audited in full by a SECOND in
 `equivalence-<addr>.test.js` of its own. The frogger entries without one are listed in
 `tools/equivalence-debt.txt`, which `tools/test/equivalence-coverage.test.js` holds so the list can only
 shrink. This note does not re-run or change the row's test result.
+
+## Addition — 2026-12-14
+
+The Computer Archeology pages are regenerated and frogger is enrolled in `done_gate`'s disasm check.
+`games/frogger/ca-ram.md` and `ca-headers.md` replace RAM rows and routine headers whose `names.js` text
+misstated the code or carried process or port wording. `entrypoints.json` gains 0x236C, the return point
+of a CALL that the static trace stopped before; it was the only call return point rendered as data, and
+it is not MAME-checked, because the sound-CPU ROMs needed to run frogger in MAME are not in this repo.
