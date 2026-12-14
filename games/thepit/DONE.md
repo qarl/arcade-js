@@ -69,3 +69,12 @@ state diffs stayed green. When thepit enrolled in the `idiomatic_gate` closure c
 became plain JS returns, and the equivalence tests that compare SP now model the oracle's `ret` in the
 harness. The whole-game tests (`idiomatic.test.js`, `tape.test.js`, `transition.test.js`) now also
 assert that SP ends where it started. With one `m.ret()` restored, all three go red.
+
+## Addition — 2026-12-14
+
+The Computer Archeology pages are regenerated and thepit is enrolled in `done_gate`'s disasm check. The
+hand-written glosses, routine headers and RAM descriptions of the committed pages now live in
+`games/thepit/ca-lines.md`, `ca-headers.md` and `ca-ram.md`, so the generator reproduces them, and the
+game intro paragraph is kept in the generator's `GAME_DESC`. RAM rows whose `names.js` text was cut short,
+wrong or port-worded are rewritten there, and the two-player handoff at 0x02A1, which the old prose read
+as a round sub-phase, is now described as the code does it.

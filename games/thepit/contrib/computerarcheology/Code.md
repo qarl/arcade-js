@@ -17,19 +17,16 @@
 ```code
 ; The Pit (Zilec / Centuri / Taito, 1982). You are an astronaut-explorer on a
 ; forbidden planet: dig down through the dirt field to the bottom treasure
-; chamber, grab jewels (four crystals and three diamonds), and climb back up to
-; your ship -- the last stretch being the "Pit" crossing. Rival explorers roam
-; the tunnels; you fire a horizontal laser. Grab at least one diamond and reach
-; the top rung, and the ship carries you off, rebuilding the board one level
-; higher and faster. Run out of lives to lose.
+; chamber, grab jewels (four crystals and three diamonds), and climb back up
+; to your ship -- the last stretch being the "Pit" crossing. Rival explorers
+; roam the tunnels; you fire a horizontal laser. Grab at least one diamond and
+; reach the top rung, and the ship carries you off, rebuilding the board one
+; level higher and faster. Run out of lives to lose.
 ;
-; Architecture: reset ($0000) jumps to cold-boot init ($01A4), which sets up the
-; machine and falls into attract. The forever main loop ($0348) enables the
-; vblank NMI, then each pass runs the player / board-transition dispatcher
-; ($13C9), mountain erosion ($241C), the jewel glitter ($06AC), and the laser
-; ($24F3) -- which tail-chains the whole actor pipeline: digging and falling
-; hazards, the chamber creature, and the enemies. The vblank NMI ($0066) does
-; the real per-frame service: sound, sprite DMA, frame timers, and input debounce.
+; Architecture: on reset ($0000) the CPU jumps to coldBootInit ($01A4). What
+; follows is the code reached from the reset and interrupt entry points, shown
+; as instructions; spans never reached appear as data (the "---- data ----"
+; blocks).
 
 
 ; Reset vector -- jump to cold-boot init.
@@ -54,7 +51,7 @@ serviceVblankNmi:
 0066: 08              EX      AF,AF'              ; save the interrupted code's registers for the frame service
 0067: D9              EXX                         
 0068: 3E 00           LD      A,$00               
-006A: 32 00 B0        LD      ($B000),A           ; {hard.dsw} acknowledge the interrupt so a second vblank cannot re-enter
+006A: 32 00 B0        LD      ($B000),A           ; acknowledge the interrupt so a second vblank cannot re-enter
 006D: 3A 00 80        LD      A,($8000)           ; {hard.workRam} read the banked credit count
 0070: FE 0A           CP      $0A                 ; compare against the cap of ten
 0072: D2 A4 01        JP      NC,$01A4            ; {code.coldBootInit} credit count past its cap means corruption, cold-reset
@@ -81,7 +78,7 @@ serviceVblankNmi:
 009C: 36 00           LD      (HL),$00            ; consume the slot
 009E: CB 7F           BIT     7,A                 ; check the pending marker in the high bit
 00A0: 28 03           JR      Z,$00A5             ; {code.loc_00a5} no pending marker, skip firing
-00A2: 32 00 B8        LD      ($B800),A           ; {hard.soundLatch} fire the queued command to the sound board
+00A2: 32 00 B8        LD      ($B800),A           ; fire the queued command to the sound board
 
 loc_00a5:
 00A5: 11 40 98        LD      DE,$9840            ; point at hardware sprite RAM
@@ -115,7 +112,7 @@ loc_00cc:
 loc_00e1:
 00E1: 3A 16 80        LD      A,($8016)           ; {hard.workRam+16} read the previous coin/start sample
 00E4: 47              LD      B,A                 
-00E5: 3A 00 A8        LD      A,($A800)           ; {hard.in1} read the coin/start input port
+00E5: 3A 00 A8        LD      A,($A800)           ; read the coin/start input port
 00E8: B8              CP      B                   ; did two reads in a row agree?
 00E9: 20 03           JR      NZ,$00EE            ; {code.loc_00ee} unsettled, do not latch yet
 00EB: 32 15 80        LD      ($8015),A           ; {hard.workRam+15} latch the settled coin/start value
@@ -124,7 +121,7 @@ loc_00ee:
 00EE: 32 16 80        LD      ($8016),A           ; {hard.workRam+16} roll the coin/start sample forward
 00F1: 3A 19 80        LD      A,($8019)           ; {hard.workRam+19} read the previous joystick sample
 00F4: 47              LD      B,A                 
-00F5: 3A 00 A0        LD      A,($A000)           ; {hard.in0} read the joystick/dig port
+00F5: 3A 00 A0        LD      A,($A000)           ; read the joystick/dig port
 00F8: B8              CP      B                   ; did two joystick reads agree?
 00F9: 20 03           JR      NZ,$00FE            ; {code.loc_00fe} unsettled, do not latch yet
 00FB: 32 18 80        LD      ($8018),A           ; {hard.workRam+18} latch the settled joystick value
@@ -223,16 +220,17 @@ loc_0180:
 
 loc_019c:
 019C: 3E 01           LD      A,$01               
-019E: 32 00 B0        LD      ($B000),A           ; {hard.dsw} re-arm the interrupt for the next frame
+019E: 32 00 B0        LD      ($B000),A           ; re-arm the interrupt for the next frame
 01A1: 08              EX      AF,AF'              ; restore the interrupted code's registers
 01A2: D9              EXX                         
 01A3: C9              RET                         ; return to the interrupted code
 
-; Cold boot / hard reset -- set the interrupt mode, clear state, and enter attract.
+; Cold boot / hard reset -- set the interrupt mode, clear state, and enter
+; attract.
 coldBootInit:
 01A4: F3              DI                          ; disable interrupts while the machine is seeded
 01A5: ED 56           IM      1                   ; set interrupt mode 1
-01A7: 31 FF 83        LD      SP,$83FF            ; seat the stack at the top of work RAM
+01A7: 31 FF 83        LD      SP,$83FF            ; seat the stack at $83FF
 01AA: CD 10 4B        CALL    $4B10               ; {code.disableFrameInterrupt} switch the per-frame interrupt off
 01AD: 3E 00           LD      A,$00               
 01AF: 32 00 80        LD      ($8000),A           ; {hard.workRam} clear the credit count
@@ -254,7 +252,7 @@ coldBootInit:
 01DB: CD 3C 4B        CALL    $4B3C               ; {code.setupBoardModeC0} run the one-time display setup
 01DE: CD 57 4C        CALL    $4C57               ; {code.requestSound2} play the boot sound
 01E1: 3E 01           LD      A,$01               
-01E3: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} arm the secondary game-state byte
+01E3: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} make player 1 the active player
 01E6: CD 55 4B        CALL    $4B55               ; {code.applyDipSwitches} decode the cabinet dip switches
 01E9: 01 00 00        LD      BC,$0000            
 
@@ -266,12 +264,13 @@ loc_01ec:
 01F3: CD FF 4B        CALL    $4BFF               ; {code.waitFrames} wait out the hold
 01F6: C3 AC 03        JP      $03AC               ; {code.resetStateAndShowSetup} hand off to the attract reset epilogue
 
-; Idle re-arm: if credits are banked show the credit screen, else stay in attract.
+; Idle re-arm: if credits are banked show the credit screen, else stay in
+; attract.
 rearmMachineAndBranchOnCredits:
-01F9: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at the top of work RAM
+01F9: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at $83FF
 01FC: CD 14 4B        CALL    $4B14               ; {code.enableNmi} turn the per-frame interrupt on
 01FF: 3E 01           LD      A,$01               
-0201: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} arm the secondary game-state byte
+0201: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} make player 1 the active player
 0204: CD 55 4B        CALL    $4B55               ; {code.applyDipSwitches} commit the cabinet dip settings
 0207: 3A 00 80        LD      A,($8000)           ; {hard.workRam} read the banked credit count
 020A: B7              OR      A                   
@@ -286,14 +285,15 @@ rearmMachineAndBranchOnCredits:
 showCreditScreen:
 021C: 3E 03           LD      A,$03               
 021E: 32 01 80        LD      ($8001),A           ; {hard.workRam+1} arm the credit-standby game mode
-0221: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at the top of work RAM
+0221: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at $83FF
 0224: CD 14 4B        CALL    $4B14               ; {code.enableNmi} turn the per-frame interrupt on
 0227: CD 44 4B        CALL    $4B44               ; {code.blankScreen} blank the screen and seed the fills
 022A: C3 A8 3B        JP      $3BA8               ; {code.holdFixedScreen} hold the static credit screen forever
 
-; Start a game -- seed starting lives from the DIP switches and reset round state.
+; Start a game -- seed starting lives from the DIP switches and reset
+; round state.
 startGame:
-022D: 31 FF 83        LD      SP,$83FF            ; seat the stack at the top of work RAM
+022D: 31 FF 83        LD      SP,$83FF            ; seat the stack at $83FF
 0230: 3E 00           LD      A,$00               
 0232: 32 48 80        LD      ($8048),A           ; {hard.workRam+48} clear the round-variant selector
 0235: CD 14 4B        CALL    $4B14               ; {code.enableNmi} turn the per-frame interrupt on
@@ -342,28 +342,30 @@ dockManAndDispatchRoundBoundary:
 029B: C2 CA 02        JP      NZ,$02CA            ; {code.setUpRoundAndHoldIntro} men in reserve, set up the next round
 029E: C3 71 03        JP      $0371               ; {code.submitHighScoresAndReset} none left, go to game-over teardown
 
-; Advance the round sub-phase and branch.
+; Two-player handoff: give the turn to player 2 if player 1 just played
+; and player 2 has men; else to player 1 if they have men; else to player
+; 2, or game over when neither has any.
 stepRoundSubPhaseAndBranch:
-02A1: 3A 02 80        LD      A,($8002)           ; {hard.workRam+2} read the round sub-phase
+02A1: 3A 02 80        LD      A,($8002)           ; {hard.workRam+2} read the active player
 02A4: FE 01           CP      $01                 
-02A6: 20 0B           JR      NZ,$02B3            ; {code.loc_02b3} not sub-phase 1, take the reset arm
+02A6: 20 0B           JR      NZ,$02B3            ; {code.loc_02b3} player 2 just played, try player 1
 02A8: 3C              INC     A                   
-02A9: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} advance the sub-phase to 2
-02AC: 3A 2D 80        LD      A,($802D)           ; {hard.workRam+2D} read the advance-select flag
+02A9: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} hand the turn to player 2
+02AC: 3A 2D 80        LD      A,($802D)           ; {hard.workRam+2D} read player 2's reserve men
 02AF: A7              AND     A                   
-02B0: C2 CA 02        JP      NZ,$02CA            ; {code.setUpRoundAndHoldIntro} flag set, go straight to round setup
+02B0: C2 CA 02        JP      NZ,$02CA            ; {code.setUpRoundAndHoldIntro} player 2 has men, go set up their round
 
 loc_02b3:
 02B3: 3E 01           LD      A,$01               
-02B5: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} reset the sub-phase to 1
-02B8: 3A 2C 80        LD      A,($802C)           ; {hard.workRam+2C} read the reset-select flag
+02B5: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} hand the turn to player 1
+02B8: 3A 2C 80        LD      A,($802C)           ; {hard.workRam+2C} read player 1's reserve men
 02BB: A7              AND     A                   
-02BC: 20 0C           JR      NZ,$02CA            ; {code.setUpRoundAndHoldIntro} flag set, route to round setup
+02BC: 20 0C           JR      NZ,$02CA            ; {code.setUpRoundAndHoldIntro} player 1 has men, go set up their round
 02BE: 3E 02           LD      A,$02               
-02C0: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} advance the sub-phase to 2
-02C3: 3A 2D 80        LD      A,($802D)           ; {hard.workRam+2D} read the advance-select flag
+02C0: 32 02 80        LD      ($8002),A           ; {hard.workRam+2} hand the turn to player 2
+02C3: 3A 2D 80        LD      A,($802D)           ; {hard.workRam+2D} read player 2's reserve men
 02C6: A7              AND     A                   
-02C7: CA 71 03        JP      Z,$0371             ; {code.submitHighScoresAndReset} flag clear, go to game-over teardown
+02C7: CA 71 03        JP      Z,$0371             ; {code.submitHighScoresAndReset} neither player has men, go to game over
 
 ; Set up a round and hold on the intro.
 setUpRoundAndHoldIntro:
@@ -377,7 +379,7 @@ setUpRoundAndHoldIntro:
 02DE: CD 3A 48        CALL    $483A               ; {code.drawMenLeftPanel} paint the men-left hud panel
 
 ; Busy-hold loop during the round intro.
-holdRoundIntroLoop:
+loc_02e1:
 02E1: CD E1 47        CALL    $47E1               ; {code.drawPlayerLabel} repaint the players hud label
 02E4: 3E 0A           LD      A,$0A               
 02E6: CD FF 4B        CALL    $4BFF               ; {code.waitFrames} hold for ten frames
@@ -387,11 +389,11 @@ holdRoundIntroLoop:
 02F1: 3A 0A 80        LD      A,($800A)           ; {hard.workRam+A} read the intro pass count
 02F4: 3D              DEC     A                   ; count down one intro pass
 02F5: 32 0A 80        LD      ($800A),A           ; {hard.workRam+A} store the pass count
-02F8: 20 E7           JR      NZ,$02E1            ; {code.holdRoundIntroLoop} more passes, loop the intro
+02F8: 20 E7           JR      NZ,$02E1            ; {code.loc_02e1} more passes, loop the intro
 02FA: C3 1A 03        JP      $031A               ; {code.initRoundAndEnterMainLoop} intro done, set up the round loop
 
-; Advance a level -- increment the level counter, run the board-complete bonus,
-; then rebuild the board one level higher and faster.
+; Advance a level -- increment the level counter, run the board-complete
+; bonus, then rebuild the board one level higher and faster.
 advanceToNextLevel:
 02FD: 3A 01 80        LD      A,($8001)           ; {hard.workRam+1} read the game mode
 0300: FE 03           CP      $03                 
@@ -428,12 +430,12 @@ initRoundAndEnterMainLoop:
 
 ; The main loop -- runs forever. Each pass re-seats the stack, kicks the
 ; watchdog, enables the vblank NMI, then runs the attract-demo autopilot
-; (attract only), the player / board-transition dispatcher, mountain erosion,
-; the jewel glitter, and the laser (which tail-chains the whole actor pipeline),
-; then burns a level-scaled frame delay.
+; (attract only), the player / board-transition dispatcher, mountain
+; erosion, the jewel glitter, and the laser (which tail-chains the whole
+; actor pipeline), then burns a level-scaled frame delay.
 mainLoop:
-0348: 31 FF 83        LD      SP,$83FF            ; re-seat the stack at the top of work RAM each pass
-034B: 3A 00 B8        LD      A,($B800)           ; {hard.soundLatch} pet the watchdog so the board does not reset
+0348: 31 FF 83        LD      SP,$83FF            ; re-seat the stack at $83FF each pass
+034B: 3A 00 B8        LD      A,($B800)           ; pet the watchdog so the board does not reset
 034E: CD 14 4B        CALL    $4B14               ; {code.enableNmi} re-arm the vblank interrupt for the frame
 0351: 3A 01 80        LD      A,($8001)           ; {hard.workRam+1} read the game mode
 0354: FE 04           CP      $04                 
@@ -453,7 +455,7 @@ loc_036a:
 
 ; Offer the final score to the high-score table, then reset the machine.
 submitHighScoresAndReset:
-0371: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at the top of work RAM
+0371: 31 FF 83        LD      SP,$83FF            ; hard-restart the stack at $83FF
 0374: CD 63 4C        CALL    $4C63               ; {code.requestSound5} play the game-over jingle
 0377: 3A 01 80        LD      A,($8001)           ; {hard.workRam+1} read the player-count byte
 037A: 3D              DEC     A                   
@@ -502,13 +504,13 @@ enterPlayMode:
 03D6: 3E 0C           LD      A,$0C               
 03D8: 32 4E 80        LD      ($804E),A           ; {hard.workRam+4E} set the loop-pacing base
 03DB: 3E 01           LD      A,$01               
-03DD: 32 0B 80        LD      ($800B),A           ; {hard.workRam+B} seed the gameplay-tick countdown
+03DD: 32 0B 80        LD      ($800B),A           ; {hard.workRam+B} seed the demo-steer service countdown
 03E0: 3E 00           LD      A,$00               
-03E2: 32 0C 80        LD      ($800C),A           ; {hard.workRam+C} reset the gameplay-tick phase index
+03E2: 32 0C 80        LD      ($800C),A           ; {hard.workRam+C} reset the demo-steer band hint
 03E5: C3 1A 03        JP      $031A               ; {code.initRoundAndEnterMainLoop} hand off to the round init and main loop
 
-; Attract-demo autopilot -- generate the synthetic joystick stream that plays
-; the game by itself during the attract demo.
+; Attract-demo autopilot -- generate the synthetic joystick stream that
+; plays the game by itself during the attract demo.
 steerDemoPlayer:
 03E8: 3A 10 80        LD      A,($8010)           ; {hard.workRam+10} read the free-running frame counter
 03EB: A7              AND     A                   
@@ -952,7 +954,8 @@ loc_0688:
 06A8: 32 5C 80        LD      ($805C),A           ; {hard.workRam+5C} arm the gem-glitter counter
 06AB: C9              RET                         
 
-; Jewel-glitter animator -- colour-cycle one on-screen jewel cell to make it twinkle.
+; Jewel-glitter animator -- colour-cycle one on-screen jewel cell to make
+; it twinkle.
 glitterJewels:
 06AC: 06 03           LD      B,$03               ; resting color 3 for idle gem cells
 06AE: 0E 07           LD      C,$07               ; resting color 7 for idle gem cells
@@ -1243,7 +1246,8 @@ loc_0732:
 1348: 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90
 1358: 90 90 90 90 90 90 90 90 90 02
 
-; Seed the player's start state (position, step, sprite, phase) at the top of a board.
+; Seed the player's start state (position, step, sprite, phase) at the top
+; of a board.
 seedObjectStartState:
 1362: 3E 00           LD      A,$00               
 1364: 32 68 80        LD      ($8068),A           ; {hard.workRam+68} reset the explorer to its start spot
@@ -1261,7 +1265,7 @@ seedObjectStartState:
 1383: 3E 32           LD      A,$32               
 1385: 32 69 80        LD      ($8069),A           ; {hard.workRam+69} default facing sprite
 1388: 3E 01           LD      A,$01               
-138A: 32 70 80        LD      ($8070),A           ; {hard.workRam+70} seed a pacing counter
+138A: 32 70 80        LD      ($8070),A           ; {hard.workRam+70} stamp the start-state seed byte (never read)
 138D: 3E 00           LD      A,$00               
 138F: 32 1A 80        LD      ($801A),A           ; {hard.workRam+1A} clear the walk animation phase
 1392: 32 75 80        LD      ($8075),A           ; {hard.workRam+75} clear the motion marker
@@ -1284,9 +1288,9 @@ seedObjectStartState:
 13C5: 32 82 80        LD      ($8082),A           ; {hard.workRam+82} reset the diamond count
 13C8: C9              RET                         
 
-; Player dispatcher + master board-transition gate. Count the transition timer
-; down and, on expiry, vector to lose-a-life or advance-a-level per the
-; post-transition mode byte.
+; Player dispatcher + master board-transition gate. Count the transition
+; timer down and, on expiry, vector to lose-a-life or advance-a-level per
+; the post-transition mode byte.
 dispatchObjectFrameByStateTimer:
 13C9: 3A 7C 80        LD      A,($807C)           ; {hard.workRam+7C} read the state-lockout timer
 13CC: A7              AND     A                   
@@ -1299,7 +1303,8 @@ dispatchObjectFrameByStateTimer:
 13D8: CA 78 02        JP      Z,$0278             ; {code.dockManAndDispatchRoundBoundary} mode zero, route to the round boundary
 13DB: C3 FD 02        JP      $02FD               ; {code.advanceToNextLevel} else advance to the next level
 
-; Advance the player one frame -- walk the control gates and vector to a move handler.
+; Advance the player one frame -- walk the control gates and vector to a
+; move handler.
 advanceTrackedObject:
 13DE: 3A 7A 80        LD      A,($807A)           ; {hard.workRam+7A} read the busy-this-frame flag
 13E1: B7              OR      A                   
@@ -1333,7 +1338,8 @@ advanceTrackedObject:
 141C: A7              AND     A                   
 141D: CA 6F 18        JP      Z,$186F             ; {code.resolveObjectTile} reveal done, resolve the tile under it
 
-; Read the control input (real joystick in a game, the demo stream in attract).
+; Read the control input (real joystick in a game, the demo stream in
+; attract).
 stepObjectFromControl:
 1420: 3A A2 80        LD      A,($80A2)           ; {hard.workRam+A2} read the collision-reaction state
 1423: A7              AND     A                   
@@ -1400,7 +1406,8 @@ loc_148b:
 148D: C2 6A 18        JP      NZ,$186A            ; {code.stampFixedFrameAndResolveTile} stamp the frame then resolve the tile
 1490: C3 02 1A        JP      $1A02               ; {code.stepObjectAndResolveTile} else step and resolve the tile
 
-; Step the player one tile row (flipped arm) and clear the boundary latches.
+; Step the player one tile row (flipped arm) and clear the boundary
+; latches.
 stepObjectRowFlipped:
 1493: 3A 7E 80        LD      A,($807E)           ; {hard.workRam+7E} read the busy/defer flag
 1496: A7              AND     A                   
@@ -1467,7 +1474,8 @@ locateObjectCellCheckGoal:
 150F: 32 77 80        LD      ($8077),A           ; {hard.workRam+77} mark the goal crossing active
 1512: C3 59 16        JP      $1659               ; {code.advanceObjectWalkFrame} walk on toward the crossing
 
-; When aligned on a collectible, collect it; otherwise resolve the tile under the player.
+; When aligned on a collectible, collect it; otherwise resolve the tile
+; under the player.
 collectAlignedLootElseResolveTile:
 1515: DD 7E 00        LD      A,(IX+$00)          ; read the tile under the explorer
 1518: 32 A5 80        LD      ($80A5),A           ; {hard.workRam+A5} save it as the current tile
@@ -1516,7 +1524,8 @@ loc_155c:
 1562: DD 77 00        LD      (IX+$00),A          ; blank the collected cell
 1565: C3 59 16        JP      $1659               ; {code.advanceObjectWalkFrame} walk on
 
-; Resolve the player's terrain step -- classify the tile, arm a dig-carve reaction on dirt.
+; Resolve the player's terrain step -- classify the tile, arm a dig-carve
+; reaction on dirt.
 resolveObjectTerrainStep:
 1568: 78              LD      A,B                 
 1569: FE 26           CP      $26                 ; sitting on the prize/feature tile
@@ -2182,9 +2191,10 @@ drawActorWalkFrame:
 19FC: 32 68 80        LD      ($8068),A           ; {hard.workRam+68} reset the vertical coordinate after crossing
 19FF: C3 5B 1B        JP      $1B5B               ; {code.stageObjectSpriteRecord} build the display record
 
-; Vertical move (climb / dig-down) + tile resolve. Collects crystals and diamonds;
-; at the top rung with a diamond in hand it latches board-complete. Held motionless while
-; the movement-blocker flag is set by an overlapping falling hazard.
+; Vertical move (climb / dig-down) + tile resolve. Collects crystals and
+; diamonds; at the top rung with a diamond in hand it latches board-
+; complete. Held motionless while the movement-blocker flag is set by an
+; overlapping falling hazard.
 stepObjectAndResolveTile:
 1A02: 3A 80 80        LD      A,($8080)           ; {hard.workRam+80} read the climb blocker flag
 1A05: A7              AND     A                   
@@ -2530,8 +2540,8 @@ stageObjectSpriteRecord:
 23C8: C5 C5 C5 C5 C5 9D 9C 9B C5 C5 C5 C5 C5 9D 9C 9B
 23D8: C5 C5 C5 C5 C5 9D 9C 9C C5 C5 C5 C5 C5 9D 9D 9D
 
-; Seed mountain erosion -- the erosion pointer and a level-scaled countdown
-; (the mountain erodes faster every level).
+; Seed mountain erosion -- the erosion pointer and a level-scaled
+; countdown (the mountain erodes faster every level).
 seedMountainErosion:
 23E8: 21 04 91        LD      HL,$9104            ; write into video RAM (tilemap)
 23EB: 22 65 80        LD      ($8065),HL          ; {hard.workRam+65} seed the mountain-erosion write cursor into the tilemap
@@ -2554,8 +2564,9 @@ seedMountainErosion:
 2417: DD 36 E0 AC     LD      (IX-$20),$AC        ; stamp the cap tile one row above
 241B: C9              RET                         
 
-; Erode the mountain one step per timer expiry. When the mountain is gone, route
-; to the escape / rescue-ship path (level advance) or just play the mountain-gone sound.
+; Erode the mountain one step per timer expiry. When the mountain is gone,
+; route to the escape / rescue-ship path (level advance) or just play the
+; mountain-gone sound.
 erodeMountain:
 241C: 3A 10 80        LD      A,($8010)           ; {hard.workRam+10} read the round-startup frame ramp
 241F: FE 0A           CP      $0A                 ; erosion stays dormant below frame 10
@@ -2669,9 +2680,10 @@ resetReactionState:
 24ED: 32 9C 80        LD      ($809C),A           ; {hard.workRam+9C} seed a companion control byte
 24F0: C3 7A 28        JP      $287A               ; {code.seedDigObjectBlock} hand off to the dig-object seeding chain
 
-; The laser. Fire on the fire button when facing horizontally, fly the bolt as a
-; straight beam until it strikes a wall, and tail-chain the whole actor pipeline
-; (digging / falling hazards -> chamber creature -> enemies -> enemy-3 / ship).
+; The laser. Fire on the fire button when facing horizontally, fly the
+; bolt as a straight beam until it strikes a wall, and tail-chain the
+; whole actor pipeline (digging / falling hazards -> chamber creature ->
+; enemies -> enemy-3 / ship).
 advancePlayerLaser:
 24F3: 3A 77 80        LD      A,($8077)           ; {hard.workRam+77} is a goal/pit crossing active
 24F6: A7              AND     A                   
@@ -3025,7 +3037,8 @@ loc_275b:
 285A: 2A 41 C1 C5 95 96 97 98 9A 9B 9C 9D 73 74 75 76
 286A: 77 78 79 7A 80 81 82 83 84 86 87 88 89 8A 00 00
 
-; Seed the falling-hazard / dig object record at board setup (resting type = arrow).
+; Seed the falling-hazard / dig object record at board setup (resting type
+; = arrow).
 seedDigObjectBlock:
 287A: 3E 30           LD      A,$30               
 287C: 32 AA 80        LD      ($80AA),A           ; {hard.workRam+AA} set the dig-object carving-phase state code
@@ -3193,8 +3206,8 @@ loc_29a9:
 29A9: DD 77 FE        LD      (IX-$02),A          ; write the patched tile two cells back
 29AC: C9              RET                         
 
-; Advance the dig-carve / falling-hazard object -- carve dirt, drop hazards,
-; and capture player overlap.
+; Advance the dig-carve / falling-hazard object -- carve dirt, drop
+; hazards, and capture player overlap.
 advanceDigCarveObject:
 29AD: 3E 00           LD      A,$00               
 29AF: 32 80 80        LD      ($8080),A           ; {hard.workRam+80} clear the movement-block flag for this frame
@@ -3491,7 +3504,8 @@ loc_2bae:
 2BCF: DD 36 FF C1     LD      (IX-$01),$C1        ; sub-type 2 -> cap the neighbor cell with wall
 
 ; Compose the falling-hazard sprite record: shape from the hazard state,
-; colour from the hazard type (rock vs arrow = same shape, different colour).
+; colour from the hazard type (rock vs arrow = same shape, different
+; colour).
 stageDigObjectSpriteRecord:
 2BD3: 21 28 82        LD      HL,$8228            ; the falling-hazard sprite slot
 2BD6: 3A 51 80        LD      A,($8051)           ; {hard.workRam+51} read the cabinet coordinate bias
@@ -3525,7 +3539,8 @@ loc_2bf7:
 2BFE: 32 BD 80        LD      ($80BD),A           ; {hard.workRam+BD} queue empty -> clear the spawn-active flag
 2C01: C3 71 2F        JP      $2F71               ; {code.advanceChamberCreature} continue into the per-frame background update
 
-; Spawn a hazard from a random non-empty drop-queue slot and paint it falling.
+; Spawn a hazard from a random non-empty drop-queue slot and paint it
+; falling.
 spawnPendingDigObject:
 2C04: 3E 01           LD      A,$01               
 2C06: 32 BD 80        LD      ($80BD),A           ; {hard.workRam+BD} raise the spawn-active flag
@@ -3731,8 +3746,8 @@ landDigTarget:
 2D65: 32 AB 80        LD      ($80AB),A           ; {hard.workRam+AB} set the settled target fixed color
 2D68: C3 D3 2B        JP      $2BD3               ; {code.stageDigObjectSpriteRecord} build its sprite record and continue the frame
 
-; Stamp the 'ZONK!!' impact popup glyph column; clear the treasure latch and
-; arm the board-transition timer.
+; Stamp the 'ZONK!!' impact popup glyph column; clear the treasure latch
+; and arm the board-transition timer.
 stampGlyphColumn:
 2D6B: DD 2A 6E 80     LD      IX,($806E)          ; {hard.workRam+6E} take the object display cell to stamp the ZONK glyph
 2D6F: 3E 23           LD      A,$23               
@@ -3791,7 +3806,8 @@ loc_2d9a:
 2F1B: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 2F2B: 00 00 00 00
 
-; Seed the left-chamber creature and the Pit floor-reveal state for the board.
+; Seed the left-chamber creature and the Pit floor-reveal state for the
+; board.
 seedChamberCreature:
 2F2F: 3E 39           LD      A,$39               
 2F31: 32 DC 80        LD      ($80DC),A           ; {hard.workRam+DC} seed the chamber creature start frame
@@ -3823,9 +3839,9 @@ loc_2f69:
 2F6B: 32 E4 80        LD      ($80E4),A           ; {hard.workRam+E4} store the floor-reveal period
 2F6E: C3 DE 30        JP      $30DE               ; {code.seedEnemyRecords} continue to seed the enemy records
 
-; Left-chamber creature: bob horizontally and drop-and-reset repeatedly; also
-; drive the Pit sliding-floor reveal once the goal zone is latched. Then continue
-; the actor chain into enemies 1 and 2.
+; Left-chamber creature: bob horizontally and drop-and-reset repeatedly;
+; also drive the Pit sliding-floor reveal once the goal zone is latched.
+; Then continue the actor chain into enemies 1 and 2.
 advanceChamberCreature:
 2F71: 3A E7 80        LD      A,($80E7)           ; {hard.workRam+E7} check the goal-zone latch
 2F74: A7              AND     A                   
@@ -3886,13 +3902,15 @@ advanceChamberCreatureAnimation:
 ; Set the chamber creature's sprite frame.
 setChamberCreatureFrame:
 2FD9: 32 DC 80        LD      ($80DC),A           ; {hard.workRam+DC} commit the chosen creature frame
-2FDC: 18 05           JR      $2FE3               ; {code.loc_2fe3} into the position step
+2FDC: 18 05           JR      $2FE3               ; {code.oscillateChamberCreature} into the position step
 
 loc_2fde:
 2FDE: E6 03           AND     $03                 ; act only on every 4th frame
-2FE0: C2 29 30        JP      NZ,$3029            ; {code.loc_3029} off-beat frame: just republish the sprite
+2FE0: C2 29 30        JP      NZ,$3029            ; {code.publishChamberCreatureSprite} off-beat frame: just republish the sprite
 
-loc_2fe3:
+; step the chamber creature's position on an on-beat frame — horizontal
+; bounce + accelerating fall-Y to the floor + RNG-reset, then publish
+oscillateChamberCreature:
 2FE3: 3A DF 80        LD      A,($80DF)           ; {hard.workRam+DF} read the bounce velocity
 2FE6: 4F              LD      C,A                 
 2FE7: 3A DB 80        LD      A,($80DB)           ; {hard.workRam+DB} read the creature X
@@ -3920,7 +3938,7 @@ loc_2fff:
 300A: 80              ADD     A,B                 ; drop it by the accelerating step
 300B: 32 DE 80        LD      ($80DE),A           ; {hard.workRam+DE}
 300E: FE 86           CP      $86                 ; reached the floor?
-3010: 38 17           JR      C,$3029             ; {code.loc_3029}
+3010: 38 17           JR      C,$3029             ; {code.publishChamberCreatureSprite}
 3012: 3E 86           LD      A,$86               
 3014: 32 DE 80        LD      ($80DE),A           ; {hard.workRam+DE} clamp the creature at the floor
 3017: CD 1A 4B        CALL    $4B1A               ; {code.advanceRandom} roll a fresh random fall step
@@ -3932,7 +3950,9 @@ loc_2fff:
 3024: E6 F7           AND     $F7                 ; hold the priority bit clear
 3026: 32 DD 80        LD      ($80DD),A           ; {hard.workRam+DD} store the creature color
 
-loc_3029:
+; write the chamber creature's four screen-relative sprite bytes into its
+; staging slot, then hand off to the object-record pass
+publishChamberCreatureSprite:
 3029: 21 2C 82        LD      HL,$822C            ; point at the creature sprite slot
 302C: 3A 51 80        LD      A,($8051)           ; {hard.workRam+51} read the cabinet coordinate bias
 302F: 47              LD      B,A                 
@@ -4010,11 +4030,11 @@ updateEnemy1:
 313E: ED B0           LDIR                        ; copy enemy 1 into the shared mover block
 3140: CD 9D 31        CALL    $319D               ; {code.stepEnemyMover} step and collide enemy 1
 3143: 21 83 80        LD      HL,$8083            
-3146: 11 E8 80        LD      DE,$80E8            ; 
+3146: 11 E8 80        LD      DE,$80E8            
 3149: 01 11 00        LD      BC,$0011            
 314C: ED B0           LDIR                        ; copy the stepped result back to enemy 1
 314E: 11 30 82        LD      DE,$8230            ; point at enemy 1 sprite slot
-3151: 21 E8 80        LD      HL,$80E8            ; 
+3151: 21 E8 80        LD      HL,$80E8            
 3154: 01 03 00        LD      BC,$0003            
 3157: ED B0           LDIR                        ; stage enemy 1 position, tile, color
 3159: 3A 51 80        LD      A,($8051)           ; {hard.workRam+51} read the coordinate bias
@@ -4037,11 +4057,11 @@ updateEnemy2:
 3178: ED B0           LDIR                        ; copy enemy 2 into the shared mover block
 317A: CD 9D 31        CALL    $319D               ; {code.stepEnemyMover} step and collide enemy 2
 317D: 21 83 80        LD      HL,$8083            
-3180: 11 F9 80        LD      DE,$80F9            ; 
+3180: 11 F9 80        LD      DE,$80F9            
 3183: 01 11 00        LD      BC,$0011            
 3186: ED B0           LDIR                        ; copy the stepped result back to enemy 2
 3188: 11 34 82        LD      DE,$8234            ; point at enemy 2 sprite slot
-318B: 21 F9 80        LD      HL,$80F9            ; 
+318B: 21 F9 80        LD      HL,$80F9            
 318E: 01 03 00        LD      BC,$0003            
 3191: ED B0           LDIR                        ; stage enemy 2 position, tile, color
 3193: 3A 51 80        LD      A,($8051)           ; {hard.workRam+51} read the coordinate bias
@@ -4051,8 +4071,8 @@ updateEnemy2:
 3199: 12              LD      (DE),A              ; publish enemy 2 sprite Y
 319A: C3 48 37        JP      $3748               ; {code.advanceTwoSpriteActor} continue into the enemy-3 / ship pass
 
-; Shared enemy mover / collision driver: maze-follow AI, the laser-hit test
-; (kill + score), and the player-contact test (catch -> death).
+; Shared enemy mover / collision driver: maze-follow AI, the laser-hit
+; test (kill + score), and the player-contact test (catch -> death).
 stepEnemyMover:
 319D: 3A 93 80        LD      A,($8093)           ; {hard.workRam+93} read the mover target column
 31A0: 47              LD      B,A                 
@@ -4399,7 +4419,8 @@ probeRowAheadTilePair:
 3455: ED B1           CPIR                        ; also require that tile in the second set
 3457: C9              RET                         ; report the combined allow/block result
 
-; Enemy-catch countdown -- on expiry, take a life; otherwise flash the catch sprite.
+; Enemy-catch countdown -- on expiry, take a life; otherwise flash the
+; catch sprite.
 tickObjectDwellThenTransition:
 3458: 3A 8B 80        LD      A,($808B)           ; {hard.workRam+8B} read the enemy-catch hold countdown
 345B: 3D              DEC     A                   ; tick it down
@@ -4577,9 +4598,9 @@ seedActorSpawnState:
 3744: 32 23 81        LD      ($8123),A           ; {hard.workRam+123} arm the twin cadence timer
 3747: C9              RET                         
 
-; Drive the 2-sprite actor (enemy-3): the board-intro set-piece (fly the saucer
-; and the tank into place), the live roaming enemy-3, or the descending rescue
-; ship -- selected by the board phase.
+; Drive the 2-sprite actor (enemy-3): the board-intro set-piece (fly the
+; saucer and the tank into place), the live roaming enemy-3, or the
+; descending rescue ship -- selected by the board phase.
 advanceTwoSpriteActor:
 3748: 3A 7B 80        LD      A,($807B)           ; {hard.workRam+7B} read the board-end/spawn phase
 374B: B7              OR      A                   
@@ -4919,19 +4940,19 @@ advanceActorMovers:
 3A1C: ED B0           LDIR                        ; copy it into the mover work block
 3A1E: CD 9D 31        CALL    $319D               ; {code.stepEnemyMover} step and collision-check enemy-3 (shootable)
 3A21: 21 83 80        LD      HL,$8083            
-3A24: 11 0A 81        LD      DE,$810A            ; 
+3A24: 11 0A 81        LD      DE,$810A            
 3A27: 01 11 00        LD      BC,$0011            
 3A2A: ED B0           LDIR                        ; copy the stepped record back
 3A2C: 3A 78 80        LD      A,($8078)           ; {hard.workRam+78} read the diamond-collected latch (twin gate)
 3A2F: B7              OR      A                   
 3A30: CA 4C 3A        JP      Z,$3A4C             ; {code.stageActorSpriteRecords} no diamond yet: skip the twin, go stage sprites
-3A33: 21 1B 81        LD      HL,$811B            ; 
+3A33: 21 1B 81        LD      HL,$811B            
 3A36: 11 83 80        LD      DE,$8083            
 3A39: 01 11 00        LD      BC,$0011            
 3A3C: ED B0           LDIR                        ; copy the twin record into the work block
 3A3E: CD 9D 31        CALL    $319D               ; {code.stepEnemyMover} step and collision-check the twin
 3A41: 21 83 80        LD      HL,$8083            
-3A44: 11 1B 81        LD      DE,$811B            ; 
+3A44: 11 1B 81        LD      DE,$811B            
 3A47: 01 11 00        LD      BC,$0011            
 3A4A: ED B0           LDIR                        ; copy the twin record back
 
@@ -5561,7 +5582,8 @@ loc_3e2d:
 4612: 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24
 4622: 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24 24
 
-; Save the active player's record (level, lives, score) into the per-player mirror.
+; Save the active player's record (level, lives, score) into the per-
+; player mirror.
 saveActivePlayerRecord:
 4632: FD 21 28 80     LD      IY,$8028            ; point at the live game record
 4636: DD 21 29 80     LD      IX,$8029            ; point at player 1's backup slot
@@ -6008,7 +6030,7 @@ enableNmi:
 4B14: 3E 01           LD      A,$01               ; set the interrupt-enable bit (on)
 
 loc_4b16:
-4B16: 32 00 B0        LD      ($B000),A           ; {hard.dsw} write the per-frame interrupt-enable latch
+4B16: 32 00 B0        LD      ($B000),A           ; write the per-frame interrupt-enable latch
 4B19: C9              RET                         
 
 ; Step the 16-bit LFSR pseudo-random generator and return a random byte.
@@ -6058,10 +6080,10 @@ setupBoardDisplay:
 4B4F: CD 37 4C        CALL    $4C37               ; {code.fillColorRam} flood colour RAM with the board colour
 4B52: C3 1C 4C        JP      $4C1C               ; {code.clearSpriteStagingBuffer} blank the sprite-staging block and return
 
-; Decode the DIP switches -- coinage, main-loop pacing, erosion base, cocktail /
-; flip, starting lives -- and write the flip-screen latch.
+; Decode the DIP switches -- coinage, main-loop pacing, erosion base,
+; cocktail / flip, starting lives -- and write the flip-screen latch.
 applyDipSwitches:
-4B55: 3A 00 B0        LD      A,($B000)           ; {hard.dsw} read the cabinet DIP switches
+4B55: 3A 00 B0        LD      A,($B000)           ; read the cabinet DIP switches
 4B58: 47              LD      B,A                 
 4B59: E6 03           AND     $03                 ; isolate the two coinage bits
 4B5B: EE 03           XOR     $03                 ; test for both coinage bits set
@@ -6180,10 +6202,10 @@ loc_4bf9:
 waitFrames:
 4BFF: 32 09 80        LD      ($8009),A           ; {hard.workRam+9} arm the frame countdown
 4C02: 3E 01           LD      A,$01               
-4C04: 32 00 B0        LD      ($B000),A           ; {hard.dsw} enable the per-frame interrupt
+4C04: 32 00 B0        LD      ($B000),A           ; enable the per-frame interrupt
 
 loc_4c07:
-4C07: 3A 00 B8        LD      A,($B800)           ; {hard.soundLatch} kick the watchdog
+4C07: 3A 00 B8        LD      A,($B800)           ; kick the watchdog
 4C0A: 3A 09 80        LD      A,($8009)           ; {hard.workRam+9} read the ticking countdown
 4C0D: A7              AND     A                   
 4C0E: 20 F7           JR      NZ,$4C07            ; {code.loc_4c07} spin until the countdown hits zero
@@ -6438,7 +6460,8 @@ loc_4d1c:
 4D37: 36 00           LD      (HL),$00            ; append the second trailing zero
 4D39: C9              RET                         
 
-; Insert the candidate score into the descending three-entry high-score table.
+; Insert the candidate score into the descending three-entry high-score
+; table.
 insertHighScore:
 4D3A: 2A 46 80        LD      HL,($8046)          ; {hard.workRam+46} read the lowest table entry (rank 3)
 4D3D: 3A 31 80        LD      A,($8031)           ; {hard.workRam+31} load the candidate score low byte
@@ -6648,7 +6671,8 @@ loc_4ee2:
 4EE7: D0              RET     NC                  ; abandon entry after the idle timeout
 4EE8: 18 CD           JR      $4EB7               ; {code.loc_4eb7} otherwise blink the next letter
 
-; Per-frame initials-entry handler: joystick steps the letter, fire commits.
+; Per-frame initials-entry handler: joystick steps the letter, fire
+; commits.
 stepHighScoreInitialsEntry:
 4EEA: 3A 18 80        LD      A,($8018)           ; {hard.workRam+18} read the debounced joystick/button input
 4EED: CB 47           BIT     0,A                 ; test the step-letter-down input
@@ -6758,4 +6782,3 @@ loc_4f70:
 4FE7: 44 55 B1 7A C1 39 CB 84 CD 2A F6 01 B5 AC D9 C9
 4FF7: 3A 46 E6 49 89 35 99 34 85
 ```
-

@@ -81,7 +81,7 @@ NON_RAM_CONSTS = {}
 HEADER_TEXTS = set()
 # Games whose names.js-derived prose renders an UPPER_SNAKE names.js constant in camelCase, the form the pages
 # name cells by. Opt-in, like LOC_ROLE_GAMES; main fills CAMEL_CONSTS for these games.
-CAMEL_CONST_GAMES = {"pooyan"}
+CAMEL_CONST_GAMES = {"pooyan", "thepit"}
 CAMEL_CONSTS = set()
 
 
@@ -188,6 +188,15 @@ GAME_DESC = {
         "destroying it warps you forward to the next of five eras, your fighter flying "
         "faster in the later ones; parachutists drifting down are worth extra points "
         "if you collect them. Run out of fighters to end the game."
+    ),
+    "thepit": (
+        "The Pit (Zilec / Centuri / Taito, 1982). You are an astronaut-explorer on a "
+        "forbidden planet: dig down through the dirt field to the bottom treasure "
+        "chamber, grab jewels (four crystals and three diamonds), and climb back up to "
+        "your ship -- the last stretch being the \"Pit\" crossing. Rival explorers roam "
+        "the tunnels; you fire a horizontal laser. Grab at least one diamond and reach "
+        "the top rung, and the ship carries you off, rebuilding the board one level "
+        "higher and faster. Run out of lives to lose."
     ),
 }
 
