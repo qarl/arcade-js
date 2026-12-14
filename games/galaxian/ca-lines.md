@@ -3315,7 +3315,7 @@
 1af4	count down the test-round counter C
 1af5	more rounds left -- restart the fill-and-verify sweep
 1af8	every round passed -- jump on to the ROM checksum test
-1afb	load result code 1 (RAM test passed)
+1afb	load error code 1 (work-RAM test failed)
 1afd	jump to store the result code
 1aff	blank the VRAM test region before drawing the failure message
 1b02	load error code 2 (RAM test failed)

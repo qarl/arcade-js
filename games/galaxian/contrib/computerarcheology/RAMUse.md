@@ -10,6 +10,7 @@ whose role is only partly pinned, carry a terse caveat.
 
 | Address | Name | Description |
 | --- | --- | --- |
+| 4000 | workRamBase | base of the 1KB work RAM (0x4000-0x43ff), the span the power-on RAM test and seeding walk |
 | 4005 | gameState | game state index (cleared by the fill re-seed) |
 | 400a | sequenceState | top-level sequence state-machine step index |
 | 400b | vramWritePtr | 16-bit VRAM fill write cursor |

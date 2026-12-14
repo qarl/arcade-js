@@ -104,3 +104,11 @@ module called (loaded only through their ROUTINES entries, never run) were delet
 Those addresses are recorded as `dead` in `tools/idiomatic-boundaries.txt`, with the rest of the
 frozen-only routines. So the naming row above no longer holds as written: no `loc_*.js` module
 remains, and `names-debt.txt` no longer lists `loc_090b`.
+
+## Addition — 2026-12-14
+
+The Computer Archeology pages are regenerated and galaxian is enrolled in `done_gate`'s disasm check.
+`games/galaxian/ca-headers.md` keeps the header prose of three ROM routines (0x00D8, 0x0908, 0x258C)
+that no longer have a `names.js` entry, and replaces five headers whose `names.js` roles carry process
+wording or describe the port's error handling instead of the ROM's fault screens. `entrypoints.json`
+gains 0x2087, a call's return point that MAME executes but the static trace stopped before.

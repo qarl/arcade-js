@@ -17,16 +17,20 @@
 ```code
 ; Galaxian (Namco, 1979).
 ;
-; Architecture: on reset ($0000) the CPU jumps to loc_1a55 ($1A55). What
-; follows is the code reached from the reset and interrupt entry points, shown
-; as instructions; spans never reached appear as data (the "---- data ----"
-; blocks).
+; Architecture: on reset ($0000) the CPU jumps to wipeVideoAndHardwareLatches
+; ($1A55). What follows is the code reached from the reset and interrupt entry
+; points, shown as instructions; spans never reached appear as data (the "----
+; data ----" blocks).
 
 
-loc_0000:
+; Reset vector: clear IRQ_ENABLE (0x7001) so no vblank interrupt fires
+; during boot, then run the cold-boot chain (hardware wipe -> work-RAM and
+; video-RAM march tests -> ROM checksum + work-RAM seeding) that ends by
+; handing off to the main loop.
+coldBoot:
 0000: AF              XOR     A                   ; clear A to zero for the reset write
 0001: 32 01 70        LD      ($7001),A           ; clear the interrupt-enable latch so no vblank fires during boot
-0004: C3 55 1A        JP      $1A55               ; {code.loc_1a55} jump into the cold-boot memory wipe
+0004: C3 55 1A        JP      $1A55               ; {code.wipeVideoAndHardwareLatches} jump into the cold-boot memory wipe
 
 ; ---- $0007-$0007: data ----
 0007: FF
@@ -142,7 +146,7 @@ loc_0066:
 00A5: 3A 00 60        LD      A,($6000)           ; read the IN0 input port
 00A8: 32 10 40        LD      ($4010),A           ; {hard.workRam+10} store it into the IN0 shadow
 00AB: CB 77           BIT     6,A                 ; test bit 6 -- the service/test switch
-00AD: C2 00 00        JP      NZ,$0000            ; {code.loc_0000} switch set -- abandon the frame and cold-reset
+00AD: C2 00 00        JP      NZ,$0000            ; {code.coldBoot} switch set -- abandon the frame and cold-reset
 00B0: 21 5F 42        LD      HL,$425F            ; point at the free-running frame counter
 00B3: 35              DEC     (HL)                ; tick the frame counter down once this frame
 00B4: CD EF 18        CALL    $18EF               ; {code.serviceCoinInputs} run the coin-input front-end
@@ -162,7 +166,7 @@ loc_0066:
 ; Vblank interrupt epilogue: write IRQ_ENABLE (0x7001)=1 to re-arm the
 ; next frame's interrupt, restore the six register pairs saved by the
 ; prologue (pop iy/ix/hl/de/bc/af), then ret through the interrupted PC
-rearmVblankInterruptAndRestoreRegs:
+loc_00d8:
 00D8: FD E1           POP     IY                  ; restore IY on leaving the interrupt
 00DA: DD E1           POP     IX                  ; restore IX
 00DC: E1              POP     HL                  ; restore HL
@@ -1634,12 +1638,12 @@ enqueueCommandWord:
 0900: 2C              INC     L                   ; advance the write head
 0901: 7D              LD      A,L                 ; take the new head
 0902: FE C0           CP      $C0                 ; compare against the queue floor (0xc0)
-0904: 30 02           JR      NC,$0908            ; {code.commitQueueWriteHead} still in range -- keep it
+0904: 30 02           JR      NC,$0908            ; {code.loc_0908} still in range -- keep it
 0906: 3E C0           LD      A,$C0               ; wrap the head back up to the floor
 
 ; Persist the advanced write-head index (0x40a0) back to the command/event
 ; queue after an enqueue, then return via the shared stack epilogue $090B.
-commitQueueWriteHead:
+loc_0908:
 0908: 32 A0 40        LD      ($40A0),A           ; {hard.workRam+A0} store the advanced write head
 
 loc_090b:
@@ -2483,11 +2487,10 @@ advanceActorPhaseAndCommitMove:
 0DDB: 28 43           JR      Z,$0E20             ; {code.commitMoveToStoredOrPlayerTargetX} that kind picks its target off the object table
 
 ; Object-AI horizontal target picker: signed-halves the gap between the
-; actor's X (record+4) and the player-X reference $4202 (-inferred),
-; biases by 16, and clamps to the band on the far/opposite side (right
-; 144-208 when actor is left of the reference, left 48-112 when at/right),
-; then tail-calls commitMoveToTargetX (0x0df6,) to commit the crossover
-; move.
+; actor's X (record+4) and the player-X reference $4202, biases by 16, and
+; clamps to the band on the far/opposite side (right 144-208 when actor is
+; left of the reference, left 48-112 when at/right), then tail-calls
+; commitMoveToTargetX (0x0df6) to commit the crossover move.
 commitMoveAcrossPlayerX:
 0DDD: 3A 02 42        LD      A,($4202)           ; {hard.workRam+202} read the player ship's X
 0DE0: 47              LD      B,A                 ; hold the ship X
@@ -2816,7 +2819,7 @@ loc_0faa:
 ; wrapped counter sets state 4, else the move-throttle (record+0x10)
 ; advances state (dec) on expiry; otherwise, gated by OBJ_ACTIVE_FLAG
 ; bit0, aims (aimObjectAtTarget) and fires (spawnAimedProjectileAtPlayer)
-; on a row-table (0x4213) match. Unreached in attract+1P captures.
+; on a row-table (0x4213) match.
 advanceHomingObjectFlightAndFire:
 0FAF: DD 34 03        INC     (IX+$03)            ; bump the homing object's flight counter
 0FB2: CD 6B 11        CALL    $116B               ; {code.advanceObjectFlightCurve} run one pass of the flight-curve rotation
@@ -4886,7 +4889,12 @@ loc_1a25:
 ; ---- $1A45-$1A54: data ----
 1A45: 02 03 FE 02 FF FE 00 FF 00 01 01 02 02 FE FE 03
 
-loc_1a55:
+; Cold-boot hardware wipe: blank the tilemap, zero OBJRAM (0x5800), clear
+; the 0x6000-0x6003 output latches, park the four SOUND_LFO_FREQ latches
+; at 1, zero the eight sound registers and the 0x7001-0x7008 control
+; slots, drive SOUND_PITCH_W=0xff; then run the work-RAM march test with
+; 32 seeds.
+wipeVideoAndHardwareLatches:
 1A55: 21 00 50        LD      HL,$5000            ; point at tile VRAM base for the cold-boot wipe
 1A58: 06 04           LD      B,$04               ; four 256-byte pages of tile VRAM to blank
 
@@ -4941,7 +4949,11 @@ loc_1a90:
 1A95: 32 00 78        LD      ($7800),A           ; prime the pitch-write / watchdog port
 1A98: 0E 20           LD      C,$20               ; thirty-two walking-pattern RAM-test passes
 
-loc_1a9a:
+; Power-on work-RAM test over 0x4000-0x43ff: for each seed (C, counting
+; down to 1) write a +0x2f stepped pattern (+1 per page) and read it back,
+; kicking the watchdog per pass; a mismatch shows the RAM-fault screen
+; (code 1); then the video-RAM test with 32 seeds.
+marchTestWorkRam:
 1A9A: 21 00 40        LD      HL,$4000            ; point at work-RAM base
 1A9D: 06 04           LD      B,$04               ; four pages of work RAM
 1A9F: 79              LD      A,C                 ; seed the pattern from this pass number
@@ -4969,11 +4981,15 @@ loc_1ab1:
 1ABC: 10 F3           DJNZ    $1AB1               ; {code.loc_1ab1} verify all four pages
 1ABE: 3A 00 78        LD      A,($7800)           ; pet the watchdog between passes
 1AC1: 0D              DEC     C                   ; one fewer walking-pattern pass
-1AC2: C2 9A 1A        JP      NZ,$1A9A            ; {code.loc_1a9a} run all thirty-two passes
+1AC2: C2 9A 1A        JP      NZ,$1A9A            ; {code.marchTestWorkRam} run all thirty-two passes
 1AC5: 31 00 44        LD      SP,$4400            ; seat the Z80 stack pointer at the top of work RAM
 1AC8: 0E 20           LD      C,$20               ; begin the next init pass, count 32
 
-loc_1aca:
+; Power-on video-RAM test: the same stepped-pattern write/read-back over
+; the tilemap 0x5000-0x53ff for each seed (C, down to 1), two watchdog
+; kicks per pass; a mismatch blanks the tilemap and shows the RAM-fault
+; screen (code 2); then the ROM checksum stage.
+marchTestVideoRam:
 1ACA: 21 00 50        LD      HL,$5000            ; point HL at the tile VRAM base 0x5000 -- the region the walking-pattern RAM test writes and reads back
 1ACD: 06 04           LD      B,$04               ; B counts the four 256-byte pages to sweep
 1ACF: 79              LD      A,C                 ; seed the pattern value A from the round counter C
@@ -5002,15 +5018,15 @@ loc_1ae4:
 1AEF: 10 F3           DJNZ    $1AE4               ; {code.loc_1ae4} repeat the verify for all four pages
 1AF1: 3A 00 78        LD      A,($7800)           ; pet the watchdog after the verify sweep
 1AF4: 0D              DEC     C                   ; count down the test-round counter C
-1AF5: C2 CA 1A        JP      NZ,$1ACA            ; {code.loc_1aca} more rounds left -- restart the fill-and-verify sweep
-1AF8: C3 70 1B        JP      $1B70               ; {code.loc_1b70} every round passed -- jump on to the ROM checksum test
+1AF5: C2 CA 1A        JP      NZ,$1ACA            ; {code.marchTestVideoRam} more rounds left -- restart the fill-and-verify sweep
+1AF8: C3 70 1B        JP      $1B70               ; {code.checksumRomAndSeedWorkRam} every round passed -- jump on to the ROM checksum test
 
 loc_1afb:
-1AFB: 3E 01           LD      A,$01               ; load result code 1 (RAM test passed)
+1AFB: 3E 01           LD      A,$01               ; load error code 1 (work-RAM test failed)
 1AFD: 18 05           JR      $1B04               ; {code.loc_1b04} jump to store the result code
 
 loc_1aff:
-1AFF: CD 5D 1B        CALL    $1B5D               ; {code.loc_1b5d} blank the VRAM test region before drawing the failure message
+1AFF: CD 5D 1B        CALL    $1B5D               ; {code.blankVideoRam} blank the VRAM test region before drawing the failure message
 1B02: 3E 02           LD      A,$02               ; load error code 2 (RAM test failed)
 
 loc_1b04:
@@ -5039,7 +5055,7 @@ loc_1b1b:
 1B22: 3A 00 60        LD      A,($6000)           ; read IN0 at 0x6000
 1B25: E6 40           AND     $40                 ; mask bit 6, the service/test switch
 1B27: C2 1B 1B        JP      NZ,$1B1B            ; {code.loc_1b1b} still held -- loop, holding the failure screen up
-1B2A: C3 00 00        JP      $0000               ; {code.loc_0000} switch released -- jump to the cold-reset vector
+1B2A: C3 00 00        JP      $0000               ; {code.coldBoot} switch released -- jump to the cold-reset vector
 
 ; ---- $1B2D-$1B33: data ----
 1B2D: 1D 11 22 10 14 11 12
@@ -5070,7 +5086,9 @@ loc_1b51:
 ; ---- $1B56-$1B5C: data ----
 1B56: 1D 1F 22 10 14 11 12
 
-loc_1b5d:
+; Fill all four tilemap pages (0x5000-0x53ff) with the blank tile 16,
+; kicking the watchdog after each page.
+blankVideoRam:
 1B5D: 21 00 50        LD      HL,$5000            ; point HL at the tile VRAM base 0x5000 to blank it
 1B60: 06 04           LD      B,$04               ; B counts the four pages to blank
 
@@ -5086,8 +5104,15 @@ loc_1b64:
 1B6D: 10 F3           DJNZ    $1B62               ; {code.loc_1b62} blank all four VRAM pages
 1B6F: C9              RET                         ; return
 
-loc_1b70:
-1B70: CD 5D 1B        CALL    $1B5D               ; {code.loc_1b5d} blank the VRAM before running the ROM checksum
+; Last power-on stage: blank the tilemap, 8-bit-sum program ROM
+; 0x0000-0x27ff (must be 0; a non-zero sum shows the ROM-fault message),
+; seed work RAM 0x4000-0x439f (zero, command-queue ring 0x40c0-0x40ff =
+; 0xff), clear the flips and 0x4018, set 0x4008=32, SELFTEST_MODE
+; (0x401a)=3, queue write head 0x40a0 and DISPLAY_LIST_CURSOR
+; (0x40a1)=0xc0, enable the starfield and the vblank interrupt, and hand
+; off to enterMainLoop (0x2000).
+checksumRomAndSeedWorkRam:
+1B70: CD 5D 1B        CALL    $1B5D               ; {code.blankVideoRam} blank the VRAM before running the ROM checksum
 1B73: 21 00 00        LD      HL,$0000            ; point HL at ROM start 0x0000
 1B76: 06 28           LD      B,$28               ; B = 0x28, the number of ROM pages to sum
 1B78: AF              XOR     A                   ; clear the checksum accumulator A
@@ -5141,7 +5166,7 @@ loc_1bcd:
 1BD5: 3D              DEC     A                   ; decrement again to test for 2
 1BD6: CA 28 1D        JP      Z,$1D28             ; {code.advanceScreenFillStrip} mode 2 -- run the per-frame screen-fill strip painter
 1BD9: 3D              DEC     A                   ; decrement again to test for 3
-1BDA: C2 00 00        JP      NZ,$0000            ; {code.loc_0000} any value past 3 is invalid -- drop to the cold-reset vector
+1BDA: C2 00 00        JP      NZ,$0000            ; {code.coldBoot} any value past 3 is invalid -- drop to the cold-reset vector
 1BDD: 21 00 58        LD      HL,$5800            ; mode 3 falls through here: point HL at the OBJRAM hardware base 0x5800
 1BE0: 3A 1E 40        LD      A,($401E)           ; {hard.workRam+1E} seed the color ramp from the current random seed 0x401e
 
@@ -5578,8 +5603,8 @@ routeObjectGridCellDraw:
 2082: 20 05           JR      NZ,$2089            ; {code.drawAnimatedObjectGridCellAndAdvance} occupied -> draw the animated figure
 2084: CD 5E 20        CALL    $205E               ; {code.drawFixedTileFigureAtPackedCoord} empty -> stamp the fixed tile figure
 
-; ---- $2087-$2088: data ----
-2087: 18 0B
+loc_2087:
+2087: 18 0B           JR      $2094               ; {code.objectGridWalkLoopEpilogue}
 
 ; Animated object-grid cell draw plus the loop tail: map the cell's packed
 ; coordinate to its VRAM cell, fold FRAME_COUNTER into a 2-bit tile
@@ -6395,7 +6420,7 @@ drawTileBlock2x2:
 ; Shared tail of the 2x2 tile-block writers: stamp the bottom tile pair
 ; via stampTilePair, then restore the caller's pushed DE from the stack
 ; and return.
-drawBottomTilePairRestoreDe:
+loc_258c:
 258C: CD A0 25        CALL    $25A0               ; {code.stampTilePair} stamp the bottom tile pair
 258F: D1              POP     DE                  ; restore DE
 2590: C9              RET                         ; done -- a 2x2 tile block drawn
@@ -6415,7 +6440,7 @@ drawTileBlock2x2Up:
 2594: 11 DF FF        LD      DE,$FFDF            ; stride of -33 -- up one row and back a column
 2597: CD A0 25        CALL    $25A0               ; {code.stampTilePair} stamp the top tile pair growing upward
 259A: C6 FC           ADD     A,$FC               ; step the tile code back by four for the bottom pair
-259C: 18 EE           JR      $258C               ; {code.drawBottomTilePairRestoreDe} join the block tail to stamp the bottom pair
+259C: 18 EE           JR      $258C               ; {code.loc_258c} join the block tail to stamp the bottom pair
 
 ; Stamp a horizontal tile pair from the fixed glyph code 0x2c (44) via
 ; stampTilePair, returning the advanced tile/pointer for the caller's
