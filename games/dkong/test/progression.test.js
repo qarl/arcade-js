@@ -4,9 +4,8 @@
 // L2 25->75->100, L3 25->50->75->100, the wrap to L4, then a hammer grab. Its frames were baked on the
 // cycle-driven oracle; the clock-free layer reaches each board on a different frame, so each recipe is
 // re-anchored on its board's play start (GAME_SUBSTATE -> 0x0C) and re-run after a death. Test-only
-// aids: the entropy pin, and LIVES held at 3 so an unlucky death cannot end the game.
-// Not asserted: RAM equality with the oracle (record 9's flip bit at 0x692D differs in the
-// board-advance cutscenes).
+// aids: the entropy pin, and LIVES held at 3 so an unlucky death cannot end the game. The pinned oracle,
+// driven the same way, must match the shipped layer on every live RAM cell at every sampled frame.
 
 import nodeTest from "node:test";
 import assert from "node:assert/strict";
@@ -19,6 +18,7 @@ import {
 } from "../idiomatic/names.js";
 import { installEntropyPin } from "../../../core/entropy-pin.js";
 import { runIdiomaticGame, runCycleFree } from "../../../core/frame-stepped.js";
+import { deadStackBelow, firstStackWindowWrite } from "../../../core/equivalence.js";
 
 const ROM_PATH = new URL("../rom/maincpu.bin", import.meta.url);
 const ROM_PRESENT = existsSync(ROM_PATH);
@@ -126,13 +126,17 @@ test("the shipped idiomatic layer completes every board, loops the level and gra
   const mi = new Machine(ROM, { overrides: await resolveAllIdiomatic() });
   installEntropyPin(mi, manifest.entropyPin);
   const sp0 = mi.regs.sp;
+  const powerOn = Buffer.from(mi.dumpState());
   const di = makeDriver(runTapeOnOracle());
+  const idi = { dumps: [], sps: [] };
+  const record = (run) => (m) => { run.dumps.push(Buffer.from(m.dumpState())); run.sps.push(m.regs.sp); };
+  const recIdi = record(idi);
   let spMoves = 0;
   const ri = runIdiomaticGame(mi, {
     bootAddr: 0x0000,
     nmiReturnPC: manifest.convergence.idiomatic.nmiReturnPC,
     maxFrames: FRAMES,
-    onFrame: (m, f) => { di.onFrame(m, f); if (m.regs.sp !== sp0) spMoves++; },
+    onFrame: (m, f) => { di.onFrame(m, f); recIdi(m); if (m.regs.sp !== sp0) spMoves++; },
   });
   assert.equal(ri.stopError, null, `idiomatic run errored: ${ri.stop}`);
   assert.deepEqual(di.visits, ["1/1", "4/1", "1/2", "3/2", "4/2", "1/3", "2/3", "3/3", "4/3", "1/4"],
@@ -144,8 +148,28 @@ test("the shipped idiomatic layer completes every board, loops the level and gra
   const mt = new Machine(ROM, {});
   installEntropyPin(mt, manifest.entropyPin);
   const dt = makeDriver(runTapeOnOracle());
-  const rt = runCycleFree(mt, { pollPCs: manifest.convergence.pollPCs, maxFrames: FRAMES, stepBudget: FRAMES * 200000, onFrame: dt.onFrame });
+  const tr = { dumps: [], sps: [] };
+  const recTr = record(tr);
+  const rt = runCycleFree(mt, {
+    pollPCs: manifest.convergence.pollPCs, maxFrames: FRAMES, stepBudget: FRAMES * 200000,
+    onFrame: (m, f) => { dt.onFrame(m, f); recTr(m); },
+  });
   assert.equal(rt.stopError, null, `pinned oracle run errored: ${rt.stop}`);
   assert.deepEqual(di.log, dt.log, "the idiomatic layer completes boards on different frames from the pinned oracle");
   assert.equal(di.deaths, dt.deaths, "the idiomatic layer and the pinned oracle lose different numbers of lives");
+
+  const [lo, hi] = manifest.convergence.stateExclude.stack;
+  const addrOf = (o) => mt.stateOffsetToAddr(o);
+  const w = firstStackWindowWrite(idi.dumps, powerOn, addrOf, { lo, hi });
+  assert.equal(w, null, w && `frame ${w.frame}: stray write into the stack window at 0x${w.addr.toString(16)}`);
+  assert.equal(idi.dumps.length, tr.dumps.length, "frame counts differ between the idiomatic layer and the oracle");
+  for (let i = 0; i < idi.dumps.length; i++) {
+    const dead = deadStackBelow({ lo, hi }, Math.max(idi.sps[i], tr.sps[i]));
+    for (let o = 0; o < idi.dumps[i].length; o++) {
+      const a = addrOf(o);
+      if (idi.dumps[i][o] !== tr.dumps[i][o] && !dead(a)) {
+        assert.fail(`frame ${i}: 0x${a.toString(16)} is ${idi.dumps[i][o]} idiomatic vs ${tr.dumps[i][o]} oracle`);
+      }
+    }
+  }
 });

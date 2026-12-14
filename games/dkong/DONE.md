@@ -148,6 +148,8 @@ through the board completions of `tapes/test_full_progression.lua`: nine boards 
 order and the wraps to levels 2, 3 and 4, then a hammer grab. Each recipe is anchored on its board's
 play start, Mario's starting spot and the 100m rivet count are poked as in the tape, and LIVES is held
 at 3. Without the entropy pin the run reaches 75m at level 3 but does not complete it (seven of the
-nine boards). Its board-completion frames and death count match the pinned oracle's under the same
-driver. RAM equality with the oracle is not asserted: record 9's flip bit (0x692D) differs during the
-board-advance cutscenes.
+nine boards). The pinned run's board-completion frames and death count match the pinned oracle's
+under the same driver, and so does every live RAM cell on every sampled frame, with the stack window
+at its power-on bytes. Getting there fixed `animateSpriteObjectBlock`: it flipped record 9's
+horizontal-flip bit (0x692D) by a re-read of RANDOM where the ROM uses the value 0x0057 returns in A.
+The two agree unless the write to RANDOM is dropped, as the entropy pin does.

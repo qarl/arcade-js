@@ -7,7 +7,7 @@
  * LIVE-OUT: memory-only — the phase counter, and on the eighth call the ten Y bytes, four flipped
  * code bytes, record 9's code byte, and the stirred random seed.
  */
-import { SPRITE_OBJ_BLOCK, RANDOM, ANIM_PACE_COUNTER } from "./names.js";
+import { SPRITE_OBJ_BLOCK, ANIM_PACE_COUNTER } from "./names.js";
 import { addToSpriteObjectColumn } from "./addToSpriteObjectColumn.js";
 import { xorMaskStridedPair } from "./xorMaskStridedPair.js";
 import { stirRandomSeed } from "./stirRandomSeed.js";
@@ -26,7 +26,7 @@ export function animateSpriteObjectBlock(m) {
   xorMaskStridedPair(m, 0x81, 4, B + 1); // records 0 & 1
   xorMaskStridedPair(m, 0x81, 4, B + 0x15); // records 5 & 6
 
-  stirRandomSeed(m); // refreshes the pseudo-random seed byte in RANDOM
+  const [seed] = stirRandomSeed(m); // flip by the returned seed, never a re-read of RANDOM
   const rec9Code = B + 0x25;
-  mem8[rec9Code] = mem8[rec9Code] ^ (mem8[RANDOM] & 0x80);
+  mem8[rec9Code] = mem8[rec9Code] ^ (seed & 0x80);
 }

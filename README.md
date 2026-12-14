@@ -147,8 +147,8 @@ reason in the skip (in The Pit, routines of the control spine; in Donkey Kong, r
 calls them directly or hands them its staging cursor). Such a routine is still checked by a running gate
 that drives it as a callee, above that gate's stack floor, or by the whole-game gates. Their oracle
 comparisons cover game RAM frame by frame: in The Pit through coin, start, play and forced round
-transitions; in Donkey Kong over attract mode only (its coin-and-start run checks that play begins and the
-stack pointer stays put, not RAM against the oracle, and it has no forced-transition gate). Since the
+transitions; in Donkey Kong in attract mode, and through nine board completions and three level wraps
+with the RNG pinned ([`progression.test.js`](games/dkong/test/progression.test.js)). Since the
 rewritten game never uses the emulated stack, those oracle comparisons also require its stack window to keep
 its power-on bytes on every sampled frame. A routine writing into its caller's stack frame is therefore
 caught whether its own gate runs or not, if a running gate drives it or the whole-game run reaches it
