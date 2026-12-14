@@ -45,3 +45,10 @@ were verified PASS at `cc686afd` and re-confirmed unchanged here (no tracked cha
 pixel-validates ≥1 complete attract loop for correctness (PART C) with positive controls that bite, the §3
 10-minute completeness crawl re-derives clean, audio is recorded + signed off with the multi-context music
 verified coherent, and no frozen game regressed. pooyan is DONE at commit `83dc4b4d`.
+
+## Addition — 2026-12-14
+
+The Computer Archeology pages are regenerated and pooyan is enrolled in `done_gate`'s disasm check. The
+committed pages had been traced with Donkey Kong's entry points (`tools/trace.py`'s default), which
+decoded spans as code that nothing in Pooyan reaches; `games/pooyan/entrypoints.json` now seeds Pooyan
+routines that MAME executes but the static trace cannot reach.

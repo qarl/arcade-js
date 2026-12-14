@@ -1,0 +1,67 @@
+[
+  {
+    "addr": "0x0496",
+    "why": "accrueScoreAndUpdateHighScore -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x04f2",
+    "why": "selectActivePlayerScoreBuffer -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x0552",
+    "why": "resetBcdCounterAndRepaintColumn -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x056b",
+    "why": "drawBcdCounterColumn -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x059d",
+    "why": "renderDigitWithBlanking -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x0595",
+    "why": "return point of CALL $059D at $0592, where the descent stops; MAME executes it",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x05ee",
+    "why": "drawCreditCountAndTamperCheck -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x0644",
+    "why": "flagHighScoreTableCorruptOnChecksumMiss -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x7fd6",
+    "why": "startGameOnStartButtonPress -- MAME-executed; reached from code the static trace does not reach",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x1c77",
+    "why": "return point of CALL $7E94 -- 7E94 pushes $7FD6 as its return path, so the descent stops at the call",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x04a3",
+    "why": "return point of CALL $04F2 at $04A0, where the descent stops",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x04ea",
+    "why": "return point of CALL $04F2 at $04E7, where the descent stops",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x5391",
+    "why": "return point of CALL $53A0 at $538E, where the descent stops",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  }
+]

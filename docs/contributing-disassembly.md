@@ -276,7 +276,9 @@ the CPU never executes are data. That exceeds the bar the shipped dkong/thepit c
 recursive-descent over-approximation); do the M1 trace only when the extra rigor is called for. A named routine
 that MAME executes but the static trace never reaches (a table- or ring-dispatched handler) renders as unlabelled
 data; seed it in `games/<game>/entrypoints.json` with the capture as provenance (Time Pilot seeds its
-dispatch-only routines and the fall-throughs after their calls this way). **Root cause:**
+dispatch-only routines and the fall-throughs after their calls this way; Pooyan's come from MAME debugger breakpoint hits
+over a coin/start/play run). `tools/trace.py` defaults `--entrypoints` to Donkey
+Kong's file, so tracing another game without the flag seeds it with Donkey Kong's addresses. **Root cause:**
 these mis-decodes are trace.py limitations (RST-$28 table sizing, following fake jumps); fixing them there
 would help every future port, but trace.py is shared with finished games — treat that as a separate call.
 

@@ -73,8 +73,6 @@ loc_0028:
 002D: 19              ADD     HL,DE               
 002E: 5E              LD      E,(HL)              
 002F: 23              INC     HL                  
-
-loc_0030:
 0030: 56              LD      D,(HL)              
 0031: EB              EX      DE,HL               
 
@@ -303,20 +301,9 @@ loc_01b8:
 01D1: D7              RST     $10                 ; clear the panel digit source so it starts blank
 01D2: C3 0F 02        JP      $020F               ; {code.mainLoop} enter the main loop -- never returns
 
-; ---- $01D5-$01D9: data ----
-01D5: 32 00 A0 18 FB
-
-loc_01da:
-01DA: 0B              DEC     BC                  
-01DB: 32 00 A0        LD      ($A000),A           ; kick the watchdog while waiting
-01DE: 3A 80 A0        LD      A,($A080)           ; poll the input port
-01E1: CB 5F           BIT     3,A                 ; test the awaited input bit
-01E3: C0              RET     NZ                  ; return once it is set
-01E4: 78              LD      A,B                 
-01E5: B1              OR      C                   
-01E6: 20 F2           JR      NZ,$01DA            ; {code.loc_01da} keep waiting until the countdown drains
-01E8: 37              SCF                         ; flag the timeout
-01E9: C9              RET                         
+; ---- $01D5-$01E9: data ----
+01D5: 32 00 A0 18 FB 0B 32 00 A0 3A 80 A0 CB 5F C0 78
+01E5: B1 20 F2 37 C9
 
 ; boot RAM clear: fill both sprite-bank tops with A + blank lower video
 ; RAM to tile 0x1e, then cycle-only settle-delay
@@ -362,8 +349,6 @@ loc_021e:
 0221: 06 00           LD      B,$00               
 0223: 36 FF           LD      (HL),$FF            ; free this ring slot
 0225: 23              INC     HL                  
-
-loc_0226:
 0226: 5E              LD      E,(HL)              ; read the command's argument byte
 0227: 36 FF           LD      (HL),$FF            ; free the argument slot
 0229: 2C              INC     L                   ; advance the read cursor past the pair
@@ -684,8 +669,6 @@ loc_03ed:
 03F5: 10 F6           DJNZ    $03ED               ; {code.loc_03ed} draw all eleven attract fields
 03F7: 21 C7 85        LD      HL,$85C7            ; point at where the first high-score digit lands
 03FA: 11 20 00        LD      DE,$0020            ; one tilemap row down per digit
-
-loc_03fd:
 03FD: 06 0A           LD      B,$0A               ; ten high-score entries
 03FF: DD 21 00 8A     LD      IX,$8A00            ; source the packed-BCD high-score table
 
@@ -794,58 +777,101 @@ loc_048c:
 0493: 10 D4           DJNZ    $0469               ; {code.loc_0469}
 0495: C9              RET                         
 
-; ---- $0496-$051B: data ----
-0496: 4F 3A 06 88 0F D0 79 A7 28 47 CD F2 04 87 81 4F
-04A6: 06 00 21 01 05 09 A7 06 03 1A 8E 27 12 13 23 10
-04B6: F8 D5 3A 0D 88 0F 30 02 3E 01 CD 6B 05 D1 1B 21
-04C6: AA 88 06 03 1A BE D8 20 05 1B 2B 10 F7 C9 CD F2
-04D6: 04 21 A8 88 06 03 1A 77 13 23 10 FA 3E 02 C3 6B
-04E6: 05 CD F2 04 21 AB 88 A7 06 03 18 BD F5 3A 0D 88
-04F6: 11 A2 88 0F 30 03 11 A5 88 F1 C9 00 00 00 10 00
-0506: 00 00 07 00 00 05 00 50 04 00 00 04 00 80 03 00
-0516: 50 03 00 30 03 00
+; accrue the active player's BCD score and keep the high score in step
+accrueScoreAndUpdateHighScore:
+0496: 4F              LD      C,A                 ; score-accrual handler -- BCD-add the pending award into the active score, repaint its column, promote any new high score
+0497: 3A 06 88        LD      A,($8806)           ; {hard.workRam+6}
+049A: 0F              RRCA                        
+049B: D0              RET     NC                  
+049C: 79              LD      A,C                 
+049D: A7              AND     A                   
+049E: 28 47           JR      Z,$04E7             ; {code.loc_04e7}
+04A0: CD F2 04        CALL    $04F2               ; {code.selectActivePlayerScoreBuffer}
 
-loc_051c:
-051C: 00              NOP                         ; score-award payouts continue here -- three packed-BCD bytes per entry
-051D: 03              INC     BC                  
-051E: 00              NOP                         
-051F: 80              ADD     A,B                 
-0520: 02              LD      (BC),A              
-0521: 00              NOP                         
-0522: 50              LD      D,B                 
-0523: 02              LD      (BC),A              
-0524: 00              NOP                         
-0525: 30 02           JR      NC,$0529            ; {code.loc_0529}
-0527: 00              NOP                         
-0528: 00              NOP                         
+loc_04a3:
+04A3: 87              ADD     A,A                 
+04A4: 81              ADD     A,C                 
+04A5: 4F              LD      C,A                 
+04A6: 06 00           LD      B,$00               
+04A8: 21 01 05        LD      HL,$0501            
+04AB: 09              ADD     HL,BC               
+04AC: A7              AND     A                   
+04AD: 06 03           LD      B,$03               
 
-loc_0529:
-0529: 02              LD      (BC),A              ; more score-award payout entries -- three packed-BCD bytes each
-052A: 00              NOP                         
-052B: 80              ADD     A,B                 
-052C: 01 00 50        LD      BC,$5000            
-052F: 01 00 30        LD      BC,$3000            
-0532: 01 00 00        LD      BC,$0000            
-0535: 01 00 50        LD      BC,$5000            
-0538: 00              NOP                         
-0539: 00              NOP                         
-053A: 00              NOP                         
-053B: 01 00 00        LD      BC,$0000            
-053E: 01 00 00        LD      BC,$0000            
-0541: 02              LD      (BC),A              
-0542: 00              NOP                         
-0543: 00              NOP                         
-0544: 04              INC     B                   
-0545: 00              NOP                         
-0546: 00              NOP                         
-0547: 08              EX      AF,AF'              
-0548: 00              NOP                         
-0549: 00              NOP                         
-054A: 16 00           LD      D,$00               
-054C: 00              NOP                         
-054D: 32 00 00        LD      ($0000),A           ; {hard.rom}
-0550: 50              LD      D,B                 
-0551: 00              NOP                         
+loc_04af:
+04AF: 1A              LD      A,(DE)              
+04B0: 8E              ADC     A,(HL)              
+04B1: 27              DAA                         
+04B2: 12              LD      (DE),A              
+04B3: 13              INC     DE                  
+04B4: 23              INC     HL                  
+04B5: 10 F8           DJNZ    $04AF               ; {code.loc_04af}
+04B7: D5              PUSH    DE                  
+04B8: 3A 0D 88        LD      A,($880D)           ; {hard.workRam+D}
+04BB: 0F              RRCA                        
+04BC: 30 02           JR      NC,$04C0            ; {code.loc_04c0}
+04BE: 3E 01           LD      A,$01               
+
+loc_04c0:
+04C0: CD 6B 05        CALL    $056B               ; {code.drawBcdCounterColumn}
+04C3: D1              POP     DE                  
+04C4: 1B              DEC     DE                  
+04C5: 21 AA 88        LD      HL,$88AA            
+04C8: 06 03           LD      B,$03               
+
+loc_04ca:
+04CA: 1A              LD      A,(DE)              
+04CB: BE              CP      (HL)                
+04CC: D8              RET     C                   
+04CD: 20 05           JR      NZ,$04D4            ; {code.loc_04d4}
+04CF: 1B              DEC     DE                  
+04D0: 2B              DEC     HL                  
+04D1: 10 F7           DJNZ    $04CA               ; {code.loc_04ca}
+04D3: C9              RET                         
+
+loc_04d4:
+04D4: CD F2 04        CALL    $04F2               ; {code.selectActivePlayerScoreBuffer}
+04D7: 21 A8 88        LD      HL,$88A8            
+04DA: 06 03           LD      B,$03               
+
+loc_04dc:
+04DC: 1A              LD      A,(DE)              
+04DD: 77              LD      (HL),A              
+04DE: 13              INC     DE                  
+04DF: 23              INC     HL                  
+04E0: 10 FA           DJNZ    $04DC               ; {code.loc_04dc}
+04E2: 3E 02           LD      A,$02               
+04E4: C3 6B 05        JP      $056B               ; {code.drawBcdCounterColumn}
+
+loc_04e7:
+04E7: CD F2 04        CALL    $04F2               ; {code.selectActivePlayerScoreBuffer}
+
+loc_04ea:
+04EA: 21 AB 88        LD      HL,$88AB            
+04ED: A7              AND     A                   
+04EE: 06 03           LD      B,$03               
+04F0: 18 BD           JR      $04AF               ; {code.loc_04af}
+
+; select the active player's 3-byte BCD score-buffer pointer
+selectActivePlayerScoreBuffer:
+04F2: F5              PUSH    AF                  
+04F3: 3A 0D 88        LD      A,($880D)           ; {hard.workRam+D}
+04F6: 11 A2 88        LD      DE,$88A2            
+04F9: 0F              RRCA                        
+04FA: 30 03           JR      NC,$04FF            ; {code.loc_04ff}
+04FC: 11 A5 88        LD      DE,$88A5            
+
+loc_04ff:
+04FF: F1              POP     AF                  
+0500: C9              RET                         
+
+; ---- $0501-$0551: data ----
+0501: 00 00 00 10 00 00 00 07 00 00 05 00 50 04 00 00
+0511: 04 00 80 03 00 50 03 00 30 03 00 00 03 00 80 02
+0521: 00 50 02 00 30 02 00 00 02 00 80 01 00 50 01 00
+0531: 30 01 00 00 01 00 50 00 00 00 01 00 00 01 00 00
+0541: 02 00 00 04 00 00 08 00 00 16 00 00 32 00 00 50
+0551: 00
 
 ; reset one of three 3-byte BCD counters and repaint it in its HUD column
 ; via the digit painter
@@ -893,6 +919,8 @@ loc_058d:
 0590: 0F              RRCA                        
 0591: 0F              RRCA                        
 0592: CD 9D 05        CALL    $059D               ; {code.renderDigitWithBlanking}
+
+loc_0595:
 0595: 7E              LD      A,(HL)              ; re-read the byte for its low nibble -- the less-significant digit
 0596: CD 9D 05        CALL    $059D               ; {code.renderDigitWithBlanking}
 0599: 2B              DEC     HL                  ; step to the next-lower counter byte
@@ -939,8 +967,6 @@ loc_05c2:
 05C3: 23              INC     HL                  
 05C4: 56              LD      D,(HL)              
 05C5: 23              INC     HL                  
-
-loc_05c6:
 05C6: EB              EX      DE,HL               
 05C7: 01 E0 FF        LD      BC,$FFE0            
 05CA: 38 14           JR      C,$05E0             ; {code.loc_05e0}
@@ -976,11 +1002,19 @@ loc_05e0:
 05EB: 09              ADD     HL,BC               ; step the cursor one row up
 05EC: 18 F2           JR      $05E0               ; {code.loc_05e0}
 
-; ---- $05EE-$05FD: data ----
-05EE: 3E 05 CD B2 05 3A 02 88 FE 63 38 02 3E 63 CD 2A
+; draw the credit count as two HUD digit tiles, then run a ROM-checksum
+; anti-tamper tripwire
+drawCreditCountAndTamperCheck:
+05EE: 3E 05           LD      A,$05               ; credit-count handler -- select the credit field and draw it, then lay the count as two digit tiles
+05F0: CD B2 05        CALL    $05B2               ; {code.drawStackedCharField}
+05F3: 3A 02 88        LD      A,($8802)           ; {hard.workRam+2}
+05F6: FE 63           CP      $63                 
+05F8: 38 02           JR      C,$05FC             ; {code.loc_05fc}
+05FA: 3E 63           LD      A,$63               
 
-loc_05fe:
-05FE: 06 47           LD      B,$47               
+loc_05fc:
+05FC: CD 2A 06        CALL    $062A               ; {code.byteToPackedBcd}
+05FF: 47              LD      B,A                 
 0600: E6 F0           AND     $F0                 ; isolate the tens nibble of the packed-BCD credit count
 0602: 28 07           JR      Z,$060B             ; {code.loc_060b}
 0604: 0F              RRCA                        ; shift the tens nibble down into the low four bits -- the tens digit
@@ -993,8 +1027,6 @@ loc_060b:
 060B: 78              LD      A,B                 
 060C: E6 0F           AND     $0F                 
 060E: 32 9F 86        LD      ($869F),A           
-
-loc_0611:
 0611: FE 02           CP      $02                 
 0613: C0              RET     NZ                  
 0614: 11 C8 64        LD      DE,$64C8            
@@ -1041,15 +1073,41 @@ loc_0641:
 0642: 27              DAA                         
 0643: C9              RET                         
 
-; ---- $0644-$066C: data ----
-0644: DD 21 8A 77 16 00 DD 7E 00 FE C8 20 16 DD 86 01
-0654: 30 01 14 DD 86 02 30 01 14 DD 86 03 30 01 14 92
-0664: FE 59 C8 3E 01 32 F8 8D C9
+; raise the high-score-table corrupt flag on a checksum miss
+flagHighScoreTableCorruptOnChecksumMiss:
+0644: DD 21 8A 77     LD      IX,$778A            
+0648: 16 00           LD      D,$00               
+064A: DD 7E 00        LD      A,(IX+$00)          
+064D: FE C8           CP      $C8                 
+064F: 20 16           JR      NZ,$0667            ; {code.loc_0667}
+0651: DD 86 01        ADD     A,(IX+$01)          
+0654: 30 01           JR      NC,$0657            ; {code.loc_0657}
+0656: 14              INC     D                   
+
+loc_0657:
+0657: DD 86 02        ADD     A,(IX+$02)          
+065A: 30 01           JR      NC,$065D            ; {code.loc_065d}
+065C: 14              INC     D                   
+
+loc_065d:
+065D: DD 86 03        ADD     A,(IX+$03)          
+0660: 30 01           JR      NC,$0663            ; {code.loc_0663}
+0662: 14              INC     D                   
+
+loc_0663:
+0663: 92              SUB     D                   
+0664: FE 59           CP      $59                 
+0666: C8              RET     Z                   
+
+loc_0667:
+0667: 3E 01           LD      A,$01               
+0669: 32 F8 8D        LD      ($8DF8),A           ; {hard.workRam+5F8}
+066C: C9              RET                         
 
 ; vblank NMI service routine (the sole per-frame heartbeat): masks NMI,
 ; rebuilds the scroll columns via copySpriteAttrAndPositionRun, shifts the
 ; input edge-detect ring, ticks two frame counters, services coins + the
-; sound ring, dispatches on MAIN_GAME_STATE, then latches flip-screen and
+; sound ring, dispatches on mainGameState, then latches flip-screen and
 ; re-arms NMI
 runVblankNmiService:
 066D: F5              PUSH    AF                  
@@ -1196,7 +1254,7 @@ blankFillRowThenFinishAttractSetup:
 0759: 32 51 8E        LD      ($8E51),A           ; {hard.workRam+651}
 075C: C9              RET                         
 
-; flood the colour/attribute map from ATTRIB_MAP_BASE
+; flood the colour/attribute map from attribMapBase
 fillAttributeColumns:
 075D: 21 40 80        LD      HL,$8040            
 0760: 11 20 00        LD      DE,$0020            
@@ -1314,7 +1372,7 @@ loc_08de:
 ; attract sub-state 1 handler: blank one tick of the tilemap fill, and
 ; once it drains run two ROM-table integrity guards around the
 ; colour/attribute-map flood, enqueue two display commands, then advance
-; ATTRACT_SUBSTATE to 7
+; attractSubstate to 7
 blankRowThenFloodColorsAndAdvanceAttract:
 08E9: 06 1D           LD      B,$1D               
 08EB: CD CE 02        CALL    $02CE               ; {code.blankFillRowAndStepCounter}
@@ -1757,8 +1815,6 @@ loc_0d21:
 queueCreditDisplayAndEnterBoardBuild:
 0D61: 3A 02 88        LD      A,($8802)           ; {hard.workRam+2}
 0D64: A7              AND     A                   
-
-loc_0d65:
 0D65: C8              RET     Z                   
 0D66: 3D              DEC     A                   
 0D67: 11 18 06        LD      DE,$0618            
@@ -1773,7 +1829,7 @@ loc_0d6d:
 0D74: 32 05 88        LD      ($8805),A           ; {hard.workRam+5}
 0D77: C9              RET                         
 
-; coin/credit post-handler on the IN0 edge bits (INPUT_PORT0)
+; coin/credit post-handler on the IN0 edge bits (inputPort0)
 startSelectedPlayerGameConsumingCredits:
 0D78: 3A 10 88        LD      A,($8810)           ; {hard.workRam+10}
 0D7B: CB 5F           BIT     3,A                 ; test the one-player start button (bit 3 of the debounced coin/start sample)
@@ -2208,7 +2264,7 @@ queueSoundRun1D:
 0F94: C3 C3 0F        JP      $0FC3               ; {code.appendSoundCommandRun}
 
 ; queue the round-derived sound-command run: pick a command byte from
-; ROUND_COUNTER bits 1..2 + base, then tail-append its fixed sound-command
+; roundCounter bits 1..2 + base, then tail-append its fixed sound-command
 ; run via the sound-command-run appender
 queueRoundSoundCommandRun:
 0F97: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} the round counter
@@ -2261,8 +2317,8 @@ appendSoundCommandRun:
 0FD0: 3E 17           LD      A,$17               ; trailer byte 0x17 -- closes the run
 0FD2: C3 A2 0E        JP      $0EA2               ; {code.appendSoundCommandGated}
 
-; main-loop sub-state dispatcher: (MAINLOOP_SUBSTATE_SELECTOR & 7) -> one
-; of six handlers via the inline table at 0x0fe3; states 2..5 run the
+; main-loop sub-state dispatcher: (mainloopSubstateSelector & 7) -> one of
+; six handlers via the inline table at 0x0fe3; states 2..5 run the
 ; advanceObjectsAndRebuildSprites tail after the handler
 dispatchMainLoopSubstate:
 0FD5: 3A 5C 8F        LD      A,($8F5C)           ; {hard.workRam+75C} the main-loop phase selector
@@ -2278,8 +2334,8 @@ loc_0fe2:
 ; ---- $0FE3-$0FEE: jump table ----
 0FE3: EF 0F 16 10 90 10 A2 10 3C 11 4F 11
 
-; sub-state-0 main-loop handler: reload STAGE_COUNTDOWN, run the integrity
-; walker when ROUND_COUNTER bit2 set, re-arm the three per-frame latches +
+; sub-state-0 main-loop handler: reload stageCountdown, run the integrity
+; walker when roundCounter bit2 set, re-arm the three per-frame latches +
 ; sound enqueue, then latch the pending sub-state and run the worker chain
 ; (idle on zero)
 rearmMainLoopFrame:
@@ -2332,7 +2388,7 @@ advanceObjectsAndRebuildSprites:
 1041: C9              RET                         
 
 ; per-frame lead-actor (slot 0) control byte from the input port; arms
-; LAUNCH_ARMED_FLAG
+; launchArmedFlag
 generatePlayerControlInput:
 1042: 3E 01           LD      A,$01               
 1044: 32 3F 8F        LD      ($8F3F),A           ; {hard.workRam+73F} re-arm the launch latch every frame
@@ -2380,8 +2436,8 @@ advanceToPhaseCompleteOnStageEnd:
 108F: C9              RET                         
 
 ; main-loop sub-state handler: frame-delay countdown; ticks
-; SUBSTATE_FIELD1_COUNTER down while non-zero, else bumps
-; MAINLOOP_SUBSTATE_SELECTOR and enqueues the bonus-stage tally display
+; substateField1Counter down while non-zero, else bumps
+; mainloopSubstateSelector and enqueues the bonus-stage tally display
 ; command
 queueBonusStageTallyDisplayOnDelay:
 1090: 21 62 8F        LD      HL,$8F62            ; point at the scripted-phase dwell timer
@@ -2517,8 +2573,8 @@ loc_1139:
 113B: C9              RET                         
 
 ; main-loop sub-state 4: tick the field-1 timer (enqueue
-; HUNTER_SPAWN_DISPLAY_CMD while counting; reload 0x80 + advance selector
-; on expiry)
+; hunterSpawnDisplayCmd while counting; reload 0x80 + advance selector on
+; expiry)
 driveHunterSpawnDisplayAndAdvancePhase:
 113C: 21 62 8F        LD      HL,$8F62            ; point at the shared dwell timer
 113F: 7E              LD      A,(HL)              
@@ -2536,10 +2592,9 @@ loc_1149:
 114E: C9              RET                         
 
 ; main-loop sub-state 5 handler: tick the countdown timer (dec+ret while
-; nonzero); on expiry clear a 9-byte block from LATCHED_ENEMY_X, enqueue
-; the silence sound command, set PLAY_STATE_INDEX=6, then tail to the
-; object-slot spawn sweep unless SCORE_DRIP_ACCUM + the tamper guard sum
-; to zero
+; nonzero); on expiry clear a 9-byte block from latchedEnemyX, enqueue the
+; silence sound command, set playStateIndex=6, then tail to the object-
+; slot spawn sweep unless scoreDripAccum + the tamper guard sum to zero
 advancePlayStateToPhase6OnDwellExpiry:
 114F: 21 62 8F        LD      HL,$8F62            ; point at the dwell timer
 1152: 7E              LD      A,(HL)              
@@ -2693,9 +2748,8 @@ advanceActorStateOnTimerAndRestartAnim:
 ; advance one object's fine(+0x05)/coarse(+0x06) position countdown by the
 ; signed step (+0x0a) after stepping its animation; on coarse rollover
 ; blank the sprite band and run the retire counters -- dec
-; ACTIVE_ENEMY_COUNT, dec STAGE_COUNTDOWN if nonzero, bump
-; SPAWN_PHASE_COUNTER in play-state 4, mirror countdown-1 into
-; HUD_STAGE_DIGIT_LO when below 0x0a
+; activeEnemyCount, dec stageCountdown if nonzero, bump spawnPhaseCounter
+; in play-state 4, mirror countdown-1 into hudStageDigitLo when below 0x0a
 advanceEnemyCountdownThenRetireAndTickStage:
 1270: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step this object's animation
 1273: DD 7E 0A        LD      A,(IX+$0A)          ; the per-frame step
@@ -2704,16 +2758,12 @@ advanceEnemyCountdownThenRetireAndTickStage:
 1279: DD 7E 05        LD      A,(IX+$05)          ; the fine sub-position
 127C: B8              CP      B                   ; would this step carry past zero?
 127D: 30 03           JR      NC,$1282            ; {code.loc_1282} not yet
-
-loc_127f:
 127F: DD 35 06        DEC     (IX+$06)            ; spend one off the coarse lifetime counter
 
 loc_1282:
 1282: DD 86 0A        ADD     A,(IX+$0A)          ; advance the sub-position by the step
 1285: DD 77 05        LD      (IX+$05),A          ; store it back
 1288: DD 7E 06        LD      A,(IX+$06)          ; the coarse counter
-
-loc_128b:
 128B: A7              AND     A                   ; has it reached the end
 128C: C0              RET     NZ                  ; still travelling -- done
 128D: CD 53 35        CALL    $3553               ; {code.blankActorSpriteBand} journey over -- blank the object's sprite band
@@ -2744,9 +2794,9 @@ loc_12a6:
 ; per-object travel tick at IX: step the record's animation, delegate to
 ; the velocity mover if rec+0x08 is set; else accumulate
 ; rec+0x05+=rec+0x09 (carry into rec+0x06), delegate to the spawn-cadence
-; dispatch while STAGE_COUNTDOWN<3, else fetch the round's target column
+; dispatch while stageCountdown<3, else fetch the round's target column
 ; and: spawn a child on match, ret while coarse<0x14, or latch rec+0x08
-; and restart the record on ANIM_TABLE_3838
+; and restart the record on animTable3838
 advanceEnemyTravelAndSpawnChildActors:
 12AF: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step this actor's animation
 12B2: DD 7E 08        LD      A,(IX+$08)          ; read the just-advanced latch
@@ -3053,11 +3103,11 @@ loc_1508:
 1515: DD 34 02        INC     (IX+$02)            ; advance the object's state
 
 ; per-frame object update: step animation + count down the frame timer
-; (returns while running); on expiry redraw the doubled SUBSTATE_FIELD3
-; HUD field as packed BCD (hundreds stored when nonzero), then advance the
-; phase -- at the final phase tail to the turn-anim arm, else write next
-; phase, reload timer, bump state, re-step, and tail to the sprite-band
-; blank
+; (returns while running); on expiry redraw the doubled sub-state field 3
+; HUD value (substateField3Value) as packed BCD (hundreds stored when
+; nonzero), then advance the phase -- at the final phase tail to the turn-
+; anim arm, else write next phase, reload timer, bump state, re-step, and
+; tail to the sprite-band blank
 tickEnemyHoldThenTurnOrBlank:
 1518: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step the animation
 151B: DD 35 11        DEC     (IX+$11)            ; burn a frame off the delay
@@ -3800,8 +3850,6 @@ stepGameplayFrame:
 reseedSpawnCountersAndArmPlayMode:
 1A01: CD 27 25        CALL    $2527               ; {code.resetBoardRamAndReseedSpawnCounters} clear the board's per-round scratch
 1A04: 32 02 89        LD      ($8902),A           ; {hard.workRam+102} reset the spawn-phase counter
-
-loc_1a07:
 1A07: 32 34 89        LD      ($8934),A           ; {hard.workRam+134} reset the rope-draw count
 1A0A: 0E 30           LD      C,$30               ; the default stage seed
 1A0C: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} read the round counter
@@ -3924,8 +3972,6 @@ insertScoreIntoHighScoreTable:
 1ABD: 3A 0D 88        LD      A,($880D)           ; {hard.workRam+D} read the active player
 1AC0: 0F              RRCA                        
 1AC1: 30 02           JR      NC,$1AC5            ; {code.loc_1ac5}
-
-loc_1ac3:
 1AC3: DD 19           ADD     IX,DE               ; player 2's buffer instead
 
 loc_1ac5:
@@ -4141,8 +4187,6 @@ advancePlayStateAndStageHighScoreEntryOnTimer:
 1C03: 21 08 88        LD      HL,$8808            ; the phase timer
 1C06: 35              DEC     (HL)                ; tick it
 1C07: C0              RET     NZ                  ; still counting
-
-loc_1c08:
 1C08: 3E 82           LD      A,$82               ; a panel-render selector
 1C0A: CD B2 05        CALL    $05B2               ; {code.drawStackedCharField} stage a panel field
 1C0D: 3E 80           LD      A,$80               
@@ -4180,8 +4224,6 @@ loc_1c47:
 1C4B: CB 17           RL      A                   ; de-bias the tile code
 1C4D: 77              LD      (HL),A              ; store it
 1C4E: 13              INC     DE                  
-
-loc_1c4f:
 1C4F: 23              INC     HL                  
 1C50: 18 F5           JR      $1C47               ; {code.loc_1c47} copy the prompt
 
@@ -4217,6 +4259,8 @@ dispatchRoundEndElseWipeColumn:
 
 loc_1c74:
 1C74: CD 94 7E        CALL    $7E94               ; {code.dispatchWriteAnimStateAndPollStart} run the name-entry pre-pass
+
+loc_1c77:
 1C77: 3A FC 89        LD      A,($89FC)           ; {hard.workRam+1FC} read the insert rank
 1C7A: A7              AND     A                   
 1C7B: C8              RET     Z                   ; no entry active -- done
@@ -4264,8 +4308,6 @@ loc_1cb3:
 1CB9: 79              LD      A,C                 
 1CBA: FE AA           CP      $AA                 ; does the checksum match?
 1CBC: C0              RET     NZ                  ; no -- abort the transition
-
-loc_1cbd:
 1CBD: AF              XOR     A                   ; clear the reset-scan latch
 1CBE: 32 2A 8E        LD      ($8E2A),A           ; {hard.workRam+62A} disarm the reset-scan latch
 1CC1: 3A 0E 88        LD      A,($880E)           ; {hard.workRam+E} read the two-player flag
@@ -4310,8 +4352,6 @@ reseedOtherPlayerForTurn:
 1CFC: AF              XOR     A                   
 1CFD: 32 0A 88        LD      ($880A),A           ; {hard.workRam+A} restart the sub-state sequence
 1D00: 21 40 89        LD      HL,$8940            ; player 0's saved bank
-
-loc_1d03:
 1D03: 06 3F           LD      B,$3F               
 1D05: D7              RST     $10                 ; wipe it
 1D06: 3C              INC     A                   ; the fill left A zero -- one
@@ -4411,17 +4451,15 @@ loc_1d82:
 1D98: 32 61 8F        LD      ($8F61),A           ; {hard.workRam+761} set the bonus-stage marker
 1D9B: C9              RET                         
 
-; ROUND_COUNTER bit1 gate: bit clear -> delegate to the main-loop sub-
-; state dispatcher; bit set -> run the level-intro phase dispatcher then a
-; code-window integrity probe that latches the integrity flag on a bit-
-; tally miss
+; roundCounter bit1 gate: bit clear -> delegate to the main-loop sub-state
+; dispatcher; bit set -> run the level-intro phase dispatcher then a code-
+; window integrity probe that latches the integrity flag on a bit-tally
+; miss
 dispatchLevelIntroElseMainLoop:
 1D9C: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} read the round counter
 1D9F: CB 4F           BIT     1,A                 ; test round bit 1
 1DA1: 20 04           JR      NZ,$1DA7            ; {code.loc_1da7} set -- run the level-intro path
 1DA3: CD D5 0F        CALL    $0FD5               ; {code.dispatchMainLoopSubstate} run the ordinary-round variant
-
-loc_1da6:
 1DA6: C9              RET                         
 
 loc_1da7:
@@ -4560,8 +4598,6 @@ loc_1e8a:
 1E8F: 17              RLA                         
 1E90: 17              RLA                         ; lift the aim bit toward the carry
 1E91: 21 03 8F        LD      HL,$8F03            ; the fire edge-detect cell
-
-loc_1e94:
 1E94: 17              RLA                         ; shift the fresh aim-bit sample out into carry
 1E95: CB 16           RL      (HL)                ; rotate the fire history
 1E97: 7E              LD      A,(HL)              
@@ -4682,8 +4718,6 @@ loc_1f41:
 1F42: 28 0A           JR      Z,$1F4E             ; {code.loc_1f4e} yes -- redraw the stage label
 1F44: 0C              INC     C                   ; no -> next threshold
 1F45: 23              INC     HL                  
-
-loc_1f46:
 1F46: 10 F9           DJNZ    $1F41               ; {code.loc_1f41} scan the boundaries
 1F48: C9              RET                         ; none matched -> return
 
@@ -4896,8 +4930,6 @@ loc_20ea:
 20F4: CD 01 21        CALL    $2101               ; {code.runLaunchAndTargetActorPipeline} run the launch/target pipeline
 20F7: CD 63 25        CALL    $2563               ; {code.blitTwoTileAnimFrameOnHoldTimer} animate the round decoration
 20FA: CD A6 25        CALL    $25A6               ; {code.renderMarkerColumnExtendOrRetract} advance the actors' animation
-
-loc_20fd:
 20FD: CD 8B 30        CALL    $308B               ; {code.dispatchFormationPhaseOrQueueLaunchSlots} run the formation manager
 2100: C9              RET                         
 
@@ -4916,8 +4948,6 @@ spawnTargetActorOnLaunchTrigger:
 210F: DD CB 07 66     BIT     4,(IX+$07)          ; did the player fire?
 2113: DD 36 07 00     LD      (IX+$07),$00        ; consume the fire event
 2117: C8              RET     Z                   ; no fire -- done
-
-loc_2118:
 2118: 21 02 8F        LD      HL,$8F02            ; the fire-once latch
 211B: 7E              LD      A,(HL)              
 211C: A7              AND     A                   ; already arming a shot?
@@ -4944,8 +4974,6 @@ loc_2144:
 2144: FD CB 00 46     BIT     0,(IY+$00)          ; free slot?
 2148: 28 3A           JR      Z,$2184             ; {code.loc_2184} yes -- seed a target here
 214A: FD 19           ADD     IY,DE               ; next slot
-
-loc_214c:
 214C: 10 F6           DJNZ    $2144               ; {code.loc_2144} scan the pair
 214E: DD 54           LD      D,IXH               
 2150: 1E 3C           LD      E,$3C               ; check for any active shot
@@ -5052,8 +5080,6 @@ loc_21f9:
 
 loc_2204:
 2204: FD 7E 01        LD      A,(IY+$01)          ; the launch sub-phase
-
-loc_2207:
 2207: FE 01           CP      $01                 ; below 1 -> done
 2209: D8              RET     C                   ; not armed -- hold still this frame
 220A: 20 07           JR      NZ,$2213            ; {code.loc_2213}
@@ -5223,8 +5249,6 @@ loc_2319:
 231A: 7E              LD      A,(HL)              ; the jump target low
 231B: 32 00 8F        LD      ($8F00),A           ; {hard.workRam+700} follow the script jump
 231E: 23              INC     HL                  
-
-loc_231f:
 231F: 7E              LD      A,(HL)              ; the jump target high
 2320: 32 01 8F        LD      ($8F01),A           ; {hard.workRam+701} set the script cursor high byte
 2323: 18 CB           JR      $22F0               ; {code.loc_22f0} read on
@@ -5354,8 +5378,6 @@ loc_23d3:
 deriveStackedSpriteYs:
 23D7: DD 21 80 8A     LD      IX,$8A80            ; the player record
 23DB: DD 7E 04        LD      A,(IX+$04)          ; the base Y
-
-loc_23de:
 23DE: DD 77 4C        LD      (IX+$4C),A          ; slot 3 sits at the base
 23E1: D6 10           SUB     $10                 ; one tier up
 23E3: DD 77 34        LD      (IX+$34),A          ; slot 2's Y
@@ -5802,27 +5824,19 @@ loc_26b8:
 26BB: 34              INC     (HL)                ; advance the rope-draw anim phase
 26BC: C9              RET                         
 
-; ---- $26BD-$26F9: data ----
+; ---- $26BD-$2777: data ----
 26BD: 05 08 0A 07 0C 10 0A 0F 0E 10 0A 0F 40 13 00 40
 26CD: 10 00 40 11 00 40 12 00 FF D8 26 40 17 08 40 10
 26DD: 08 40 25 08 40 16 08 FF E7 26 40 18 08 40 10 08
-26ED: 40 25 08 40 16 08 FF C9 26 FE 26 02 27
-
-loc_26fa:
-26FA: FE 26           CP      $26                 ; packed pointer bytes (0x26fe, 0x2706 ...) -- table data, not executable code here
-26FC: 06 27           LD      B,$27               
-26FE: E8              RET     PE                  
-26FF: E9              JP      (HL)                
-
-; ---- $2700-$2777: data ----
-2700: EB EA E4 E5 E7 E6 EC ED EF EE A8 A9 AB AA AC AD
-2710: AB AE 0B 04 08 08 0A 0A 08 08 08 18 00 03 C0 02
-2720: 80 02 00 02 80 01 00 01 C0 00 80 00 40 00 00 00
-2730: 00 00 40 00 80 00 C0 00 00 01 80 01 00 02 80 02
-2740: C0 02 00 03 3D 81 BD 42 5C BF BE BB D0 D1 D3 D2
-2750: D4 D5 D7 D6 10 C1 CE C2 C3 C7 C4 C5 C0 FF 10 C9
-2760: CE CA CB CF CC CD A0 FF D8 D9 DA DB DC DD DE DF
-2770: 3E C8 3E C8 74 54 74 54
+26ED: 40 25 08 40 16 08 FF C9 26 FE 26 02 27 FE 26 06
+26FD: 27 E8 E9 EB EA E4 E5 E7 E6 EC ED EF EE A8 A9 AB
+270D: AA AC AD AB AE 0B 04 08 08 0A 0A 08 08 08 18 00
+271D: 03 C0 02 80 02 00 02 80 01 00 01 C0 00 80 00 40
+272D: 00 00 00 00 00 40 00 80 00 C0 00 00 01 80 01 00
+273D: 02 80 02 C0 02 00 03 3D 81 BD 42 5C BF BE BB D0
+274D: D1 D3 D2 D4 D5 D7 D6 10 C1 CE C2 C3 C7 C4 C5 C0
+275D: FF 10 C9 CE CA CB CF CC CD A0 FF D8 D9 DA DB DC
+276D: DD DE DF 3E C8 3E C8 74 54 74 54
 
 ; per-frame driver for the launch-sequence state machine
 dispatchLaunchState:
@@ -5912,8 +5926,6 @@ spawnEnemyTargetOrAnimateLaunchFlipTile:
 2802: 34              INC     (HL)                ; advance the flip phase
 2803: CB 46           BIT     0,(HL)              ; test the phase low bit
 2805: 21 A7 84        LD      HL,$84A7            ; aim at the launch sprite cell
-
-loc_2808:
 2808: 11 51 2D        LD      DE,$2D51            ; point at the even-phase artwork
 280B: 20 03           JR      NZ,$2810            ; {code.loc_2810} flip phase set -> sprite A
 280D: 11 55 2D        LD      DE,$2D55            ; clear -> sprite B
@@ -5923,8 +5935,6 @@ loc_2810:
 
 loc_2813:
 2813: 21 90 8C        LD      HL,$8C90            ; point at the first target record
-
-loc_2816:
 2816: 11 18 00        LD      DE,$0018            ; record stride
 2819: 06 02           LD      B,$02               ; scan the two target records
 
@@ -6217,8 +6227,6 @@ loc_2a1c:
 2A2B: 7E              LD      A,(HL)              
 2A2C: FE 09           CP      $09                 ; already at nine?
 2A2E: D8              RET     C                   ; below -> return
-
-loc_2a2f:
 2A2F: 36 08           LD      (HL),$08            ; cap it at 8
 2A31: C9              RET                         
 
@@ -6353,14 +6361,9 @@ clearActorArenaAndCounters:
 2B00: 32 0A 88        LD      ($880A),A           ; {hard.workRam+A} set the play sub-state to 6
 2B03: C9              RET                         
 
-; ---- $2B04-$2B1B: data ----
+; ---- $2B04-$2B22: data ----
 2B04: AF 88 0A 32 88 08 32 89 04 32 01 3E AD 20 B9 5A
-2B14: 3E FA 10 19 4F 81 7E 0A
-
-loc_2b1c:
-2B1C: 00              NOP                         
-2B1D: 01 FF E0        LD      BC,$E0FF            
-2B20: 11 82 BC        LD      DE,$BC82            
+2B14: 3E FA 10 19 4F 81 7E 0A 00 01 FF E0 11 82 BC
 
 ; phase-timer tick with reset-scan re-entry
 tickPhaseTimerAndMaybeRunResetScan:
@@ -6376,31 +6379,10 @@ tickPhaseTimerAndMaybeRunResetScan:
 loc_2b31:
 2B31: CD 94 7E        CALL    $7E94               ; {code.dispatchWriteAnimStateAndPollStart} run the collision/hit scan
 
-; ---- $2B34-$2B3C: data ----
-2B34: 3A FC 89 A7 C8 3A 08 88 E6
-
-loc_2b3d:
-2B3D: 07              RLCA                        ; rotate the result flag out
-2B3E: C0              RET     NZ                  ; act only on certain frames
-2B3F: 3A FF 89        LD      A,($89FF)           ; {hard.workRam+1FF} set up the column wipe
-2B42: 2A FD 89        LD      HL,($89FD)          ; {hard.workRam+1FD} load the rebuild write cursor
-2B45: 11 20 00        LD      DE,$0020            ; one tile row per step
-2B48: 06 1C           LD      B,$1C               ; 0x1c cells down the column
-
-loc_2b4a:
-2B4A: 77              LD      (HL),A              ; paint the tile down the column
-2B4B: 19              ADD     HL,DE               ; drop down one row
-2B4C: 10 FC           DJNZ    $2B4A               ; {code.loc_2b4a} fill the whole column
-2B4E: 3C              INC     A                   ; step the rebuild row index
-2B4F: FE 10           CP      $10                 ; advance the fill tile, wrapping to 6
-
-loc_2b51:
-2B51: 38 02           JR      C,$2B55             ; {code.loc_2b55} not yet: keep it
-2B53: 3E 06           LD      A,$06               ; wrap the row index back to six
-
-loc_2b55:
-2B55: 32 FF 89        LD      ($89FF),A           ; {hard.workRam+1FF} store the next fill tile
-2B58: C9              RET                         
+; ---- $2B34-$2B58: data ----
+2B34: 3A FC 89 A7 C8 3A 08 88 E6 07 C0 3A FF 89 2A FD
+2B44: 89 11 20 00 06 1C 77 19 10 FC 3C FE 10 38 02 3E
+2B54: 06 32 FF 89 C9
 
 ; integrity-strip reset scan: blank an eight-tall attribute column (one
 ; tile-row up per pass) to the base attribute value, then checksum a ten-
@@ -6427,8 +6409,6 @@ loc_2b70:
 2B71: 81              ADD     A,C                 ; sum them
 2B72: 4F              LD      C,A                 
 2B73: 19              ADD     HL,DE               ; step up one row
-
-loc_2b74:
 2B74: 10 FA           DJNZ    $2B70               ; {code.loc_2b70} sum the whole strip
 2B76: 79              LD      A,C                 
 2B77: FE AA           CP      $AA                 ; match 0xaa?
@@ -6508,11 +6488,8 @@ paintReadySpriteSquareIfAbsent:
 2BDD: CD 25 33        CALL    $3325               ; {code.blit2x2TileBlock} draw the second marker
 2BE0: C9              RET                         
 
-loc_2be1:
-2BE1: BA              CP      D                   
-2BE2: BA              CP      D                   
-2BE3: BA              CP      D                   
-2BE4: BA              CP      D                   
+; ---- $2BE1-$2BE4: data ----
+2BE1: BA BA BA BA
 
 loc_2be5:
 2BE5: DD 7E 00        LD      A,(IX+$00)          ; slot already active?
@@ -6610,8 +6587,6 @@ advanceRecordStateAndSeedMoveScript:
 2C88: FE 11           CP      $11                 ; in the launched state?
 2C8A: C0              RET     NZ                  ; no -> return
 2C8B: DD 36 02 12     LD      (IX+$02),$12        ; advance it to the landed state
-
-loc_2c8f:
 2C8F: 11 A7 2C        LD      DE,$2CA7            ; set up its landed sprite
 2C92: CD 1E 38        CALL    $381E               ; {code.setActorAnimation} seat it on the record
 2C95: 21 00 2D        LD      HL,$2D00            ; point it at its motion script
@@ -6653,8 +6628,6 @@ loc_2cd9:
 2CDD: DD 74 17        LD      (IX+$17),H          ; store the path pointer high
 2CE0: DD CB 15 46     BIT     0,(IX+$15)          ; moving right?
 2CE4: 20 0E           JR      NZ,$2CF4            ; {code.loc_2cf4} rightward: take that branch
-
-loc_2ce6:
 2CE6: 47              LD      B,A                 ; use the step as a subtrahend
 2CE7: DD 7E 03        LD      A,(IX+$03)          ; read the X fraction
 2CEA: 90              SUB     B                   ; subtract the step from the X
@@ -6772,7 +6745,7 @@ loc_2daa:
 ; ---- $2DB8-$2DBB: data ----
 2DB8: 97 93 8F 8A
 
-; rope-extend blit driver (ROPE_EXTEND_STATE == 1)
+; rope-extend blit driver (ropeExtendState == 1)
 advanceRopeExtendAnimation:
 2DBC: 21 16 8F        LD      HL,$8F16            ; point at the arrow-build delay
 2DBF: 7E              LD      A,(HL)              ; count down the extend step timer
@@ -6807,19 +6780,11 @@ loc_2ddd:
 2DEC: 34              INC     (HL)                ; advance the segment draw frame
 2DED: C9              RET                         
 
-; ---- $2DEE-$2E03: data ----
+; ---- $2DEE-$2E21: data ----
 2DEE: FE 2D 02 2E 06 2E 0A 2E 0E 2E 12 2E 16 2E 1A 2E
-2DFE: 39 39 3A 3A 39 F4
-
-loc_2e04:
-2E04: F6 3A           OR      $3A                 
-2E06: 39              ADD     HL,SP               
-2E07: F5              PUSH    AF                  
-2E08: F7              RST     $30                 
-
-; ---- $2E09-$2E21: data ----
-2E09: 3A 39 F8 FA 3A F4 FC FE F6 F5 FD FF F7 F8 E0 E2
-2E19: FA F9 E1 E3 FB 39 39 A7 A6
+2DFE: 39 39 3A 3A 39 F4 F6 3A 39 F5 F7 3A 39 F8 FA 3A
+2E0E: F4 FC FE F6 F5 FD FF F7 F8 E0 E2 FA F9 E1 E3 FB
+2E1E: 39 39 A7 A6
 
 ; drive every active rope cell through its per-cell handler
 driveActiveRopeCells:
@@ -6938,8 +6903,6 @@ advanceHangingRopeObject:
 2ECE: C0              RET     NZ                  ; not ready -> return
 2ECF: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} read the attract phase
 2ED2: FE 10           CP      $10                 ; clamp the round number at 0x10
-
-loc_2ed4:
 2ED4: 38 02           JR      C,$2ED8             ; {code.loc_2ed8}
 2ED6: 3E 10           LD      A,$10               ; clamp it to 0x10
 
@@ -7134,8 +7097,6 @@ loc_30a3:
 30A3: DD 7E 00        LD      A,(IX+$00)          ; read the record state
 30A6: A7              AND     A                   ; record empty?
 30A7: 28 0D           JR      Z,$30B6             ; {code.loc_30b6} yes -> use it
-
-loc_30a9:
 30A9: FE 05           CP      $05                 ; record in the ready state?
 30AB: 28 09           JR      Z,$30B6             ; {code.loc_30b6} yes -> use it
 
@@ -7175,13 +7136,8 @@ loc_30e0:
 30E9: 3D              DEC     A                   ; index the attach-state table
 30EA: EF              RST     $28                 ; dispatch on it
 
-; ---- $30EB-$30EC: jump table ----
-30EB: F1 30
-
-; The tail of the attach-state jump table -- little-endian handler
-; pointers the inline-table decoder truncated.
-; ---- $30ED-$30F0: attach-state jump-table tail ----
-30ED: 6E 31 66 32
+; ---- $30EB-$30F0: jump table ----
+30EB: F1 30 6E 31 66 32
 
 ; hunter-formation dispatch state 0 (launch): seed four formation-slot
 ; records from ROM param table 0x3337, prime the frame-timer block +
@@ -7230,8 +7186,6 @@ loc_3135:
 3138: 19              ADD     HL,DE               ; step to the next column
 3139: 0D              DEC     C                   ; across the row
 313A: 20 F9           JR      NZ,$3135            ; {code.loc_3135} fill the whole status block
-
-loc_313c:
 313C: 21 70 33        LD      HL,$3370            ; arm the hunter script pointer
 313F: 22 4B 8F        LD      ($8F4B),HL          ; {hard.workRam+74B} seat the path pointer
 3142: CD 19 0F        CALL    $0F19               ; {code.queueSoundCommand0E} play the formation sound
@@ -7376,8 +7330,6 @@ loc_31e5:
 321E: 77              LD      (HL),A              ; copy its Y sub-position
 321F: 23              INC     HL                  
 3220: 78              LD      A,B                 
-
-loc_3221:
 3221: 77              LD      (HL),A              ; write the sprite Y
 3222: DD 6E 06        LD      L,(IX+$06)          ; point at slot 3's record
 3225: DD 66 07        LD      H,(IX+$07)          ; and high
@@ -7389,8 +7341,6 @@ loc_3221:
 322F: C6 02           ADD     A,$02               ; copy its X, two columns over
 3231: 77              LD      (HL),A              ; write the sprite tile
 3232: 23              INC     HL                  
-
-loc_3233:
 3233: FD 7E 05        LD      A,(IY+$05)          ; read the sprite artwork
 3236: 77              LD      (HL),A              ; copy its Y sub-position
 3237: 23              INC     HL                  
@@ -7459,8 +7409,6 @@ verifyPlayfieldTileChecksum:
 327F: C0              RET     NZ                  ; yes -> return
 3280: 34              INC     (HL)                ; mark it done
 3281: 21 02 84        LD      HL,$8402            ; scan the playfield tiles
-
-loc_3284:
 3284: 11 00 00        LD      DE,$0000            ; clear the running sum
 
 loc_3287:
@@ -7468,8 +7416,6 @@ loc_3287:
 3288: 83              ADD     A,E                 ; add each tile into the sum
 3289: 5F              LD      E,A                 ; carry across
 328A: 30 01           JR      NC,$328D            ; {code.loc_328d} carry into the high byte
-
-loc_328c:
 328C: 14              INC     D                   ; carry: bump the high half
 
 loc_328d:
@@ -7484,8 +7430,6 @@ loc_328d:
 3299: 30 EC           JR      NC,$3287            ; {code.loc_3287} no page cross: continue
 329B: 24              INC     H                   ; step the high byte
 329C: 7C              LD      A,H                 ; past the tilemap end?
-
-loc_329d:
 329D: FE 88           CP      $88                 ; until the whole field is summed
 329F: 38 E6           JR      C,$3287             ; {code.loc_3287} no: continue
 32A1: 21 EB 68        LD      HL,$68EB            ; compare the low sum against the four allowed values
@@ -7507,11 +7451,8 @@ loc_32b0:
 32B4: 10 FA           DJNZ    $32B0               ; {code.loc_32b0} try the next pair
 32B6: C3 29 38        JP      $3829               ; mismatch -> the tamper trap
 
-loc_32b9:
-32B9: 43              LD      B,E                 
-32BA: 95              SUB     L                   
-32BB: 89              ADC     A,C                 
-32BC: 87              ADD     A,A                 
+; ---- $32B9-$32BC: data ----
+32B9: 43 95 89 87
 
 ; shared teardown epilogue, keyed on the teardown-state byte
 advanceWaveTeardownByState:
@@ -7572,8 +7513,6 @@ blitTile3x3Block:
 loc_330d:
 330D: 1A              LD      A,(DE)              ; read a source tile
 330E: 77              LD      (HL),A              ; copy a tile
-
-loc_330f:
 330F: 13              INC     DE                  ; advance both pointers
 3310: 23              INC     HL                  
 3311: 10 FA           DJNZ    $330D               ; {code.loc_330d} across the row
@@ -7622,19 +7561,13 @@ blit2x2TileBlock:
 ; running the per-record state dispatcher on each with the record pointer
 dispatchAllEnemyActorStates:
 3377: DD 21 E0 8A     LD      IX,$8AE0            ; point at the enemy records
-
-loc_337b:
 337B: 11 18 00        LD      DE,$0018            ; record stride
 337E: 06 0E           LD      B,$0E               ; 0x0e records
 
 loc_3380:
 3380: D9              EXX                         ; service one record
 3381: CD 8A 33        CALL    $338A               ; {code.dispatchActiveEnemyActorState} step each record
-
-loc_3384:
 3384: D9              EXX                         
-
-loc_3385:
 3385: DD 19           ADD     IX,DE               ; next record
 3387: 10 F7           DJNZ    $3380               ; {code.loc_3380} service the whole bank
 3389: C9              RET                         
@@ -7645,13 +7578,9 @@ dispatchActiveEnemyActorState:
 338D: DD B6 01        OR      (IX+$01)            ; record inactive?
 3390: 0F              RRCA                        ; rotate the free bit out
 3391: D0              RET     NC                  ; yes -> skip
-
-loc_3392:
 3392: DD 7E 02        LD      A,(IX+$02)          ; read the record's state
 3395: E6 1F           AND     $1F                 ; keep the low five bits
 3397: FE 11           CP      $11                 ; below the first active state?
-
-loc_3399:
 3399: D0              RET     NC                  ; past the motion range -> handled elsewhere
 339A: EF              RST     $28                 ; dispatch on the state
 
@@ -7939,49 +7868,358 @@ blankActorSpriteBand:
 3559: D7              RST     $10                 ; zero the band -- the sprite stops being drawn
 355A: C9              RET                         ; return -- the sprite band is now all-zero, so the actor draws nothing next frame
 
-; ---- $355B-$37F8: data ----
-355B: CD 06 40 DD 7E 08 A7 C2 57 37 DD 7E 05 DD 86 09
-356B: 30 03 DD 34 06 DD 77 05 47 3A 01 89 FE 03 DA 2D
-357B: 36 3A 79 8D A7 20 32 21 C7 35 3A 07 89 E6 0F CB
-358B: 3F CD 45 0C EB 3A 41 8D E6 07 E7 4F DD 7E 06 B9
-359B: CA 17 36 FE 14 D8 DD 36 08 01 11 38 38 DD CB 07
-35AB: 4E 28 03 11 56 38 C3 1E 38 DD CB 07 56 28 08 2A
-35BB: 6F 8D 3A 7B 8D 18 D3 DD 7E 06 18 D7 D7 35 DF 35
-35CB: E7 35 EF 35 F7 35 FF 35 07 36 0F 36 09 0D 11 09
-35DB: 0D 11 09 0D 09 11 0D 11 0D 09 0D 09 11 0D 09 11
-35EB: 0D 09 11 0D 08 0B 0F 12 08 12 0B 0F 12 0F 0B 08
-35FB: 0F 12 08 0B 08 0B 0E 11 0B 08 11 0E 11 0E 0B 08
-360B: 0E 11 0B 08 08 0B 0F 12 0A 11 09 0D 78 FE 20 D0
-361B: 18 40 DD CB 08 46 C8 C3 75 37 DD CB 08 46 C0 C3
-362B: 7C 35 DD 7E 06 FE 07 38 E9 FE 14 30 ED 3A 7D 8D
-363B: FE 0E 38 06 DD 7E 06 FE 13 D8 21 6B 8D 7E A7 28
-364B: 02 35 C9 78 FE 80 D0 EB 21 8E 36 3A 07 89 E6 07
-365B: E7 12 DD CB 0B 46 28 14 21 E2 8A 11 18 00 4A 06
-366B: 06 7E FE 03 20 01 0C 19 10 F7 0D C0 FD 21 70 8B
-367B: 11 18 00 06 05 FD 7E 00 FD B6 01 0F 30 0D FD 19
-368B: 10 F3 C9 28 28 20 20 18 18 10 10 DD CB 07 56 28
-369B: 13 21 7B 8D 34 21 79 8D 7E A7 28 08 35 21 75 8D
-36AB: 77 2C 36 00 21 41 8D 34 20 01 34 4E DD 71 14 21
-36BB: 88 39 DD CB 07 4E 28 03 21 94 39 DD 75 0C DD 74
-36CB: 0D DD 36 0E 00 DD 36 11 28 DD 36 02 04 CD DE 36
-36DB: C3 9D 37 3A 07 89 FE 10 38 02 3E 0E 47 3A 20 88
-36EB: 87 80 21 37 37 E7 DD CB 16 46 28 0C 3D 28 16 DD
-36FB: CB 13 46 28 03 3D 28 0D 47 DD 7E 06 FE 09 78 30
-370B: 04 3D 28 01 3D 47 3A 01 89 FE 04 78 30 03 3E 03
-371B: 80 21 27 37 E7 DD B6 08 DD 77 08 C9 00 10 20 30
-372B: 40 50 60 70 80 90 A0 B0 C0 D0 E0 F0 01 01 02 02
-373B: 03 02 04 02 05 03 05 03 06 03 06 03 07 03 07 03
-374B: 07 04 07 04 07 04 07 04 07 04 07 04 DD 7E 0A ED
-375B: 44 47 DD 7E 05 B8 30 03 DD 35 06 DD 86 0A DD 77
-376B: 05 47 3A 01 89 FE 03 DA 2D 36 3A 0A 88 FE 05 28
-377B: 19 DD 7E 06 FE 02 D0 DD 36 08 00 11 29 38 DD CB
-378B: 07 4E 28 03 11 47 38 C3 1E 38 DD 7E 06 A7 C0 C3
-379B: 53 35 FD 36 00 01 FD 36 02 04 FD 71 14 AF FD 77
-37AB: 07 FD 77 0E DD 7E 05 C6 80 FD 77 05 DD 7E 03 C6
-37BB: 80 FD 77 03 DD 7E 04 D6 01 FD 77 04 DD 7E 06 C6
-37CB: 01 FD 77 06 21 A5 38 3A 20 88 FE 07 20 03 21 AD
-37DB: 38 3A 00 89 FE 08 38 02 3E 07 E7 3A 07 89 E6 01
-37EB: 7E 28 02 ED 44 FD 77 0A DD 77 0A 21 B5 38
+; actor movement / target-seek AI step for the record at IX. Steps the
+; record's animation, bails to the move+dispatch handler if already
+; latched onto a target, then advances X by the per-record step (a carry
+; bumps the column)
+advanceActorTowardTargetColumn:
+355B: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step the actor's animation
+355E: DD 7E 08        LD      A,(IX+$08)          ; the committed-to-target latch
+3561: A7              AND     A                   
+3562: C2 57 37        JP      NZ,$3757            ; {code.advanceActorXAndDispatchMove} already latched -- just walk and dispatch
+3565: DD 7E 05        LD      A,(IX+$05)          ; the fine X
+3568: DD 86 09        ADD     A,(IX+$09)          ; add the per-frame step
+356B: 30 03           JR      NC,$3570            ; {code.loc_3570}
+356D: DD 34 06        INC     (IX+$06)            ; carried -- bump the coarse column
+
+loc_3570:
+3570: DD 77 05        LD      (IX+$05),A          
+3573: 47              LD      B,A                 ; carry it to the tails
+3574: 3A 01 89        LD      A,($8901)           ; {hard.workRam+101} the stage countdown
+3577: FE 03           CP      $03                 
+3579: DA 2D 36        JP      C,$362D             ; {code.dispatchActorPhaseGatedByDelay} yes -- hand to the phase dispatch
+
+; target-tile resolver + state step for an actor record at IX
+resolveTargetColumnAndArmApproach:
+357C: 3A 79 8D        LD      A,($8D79)           ; {hard.workRam+579} the active-lane count -- picks the target source
+357F: A7              AND     A                   
+3580: 20 32           JR      NZ,$35B4            ; {code.loc_35b4} lanes active: the alternate source
+3582: 21 C7 35        LD      HL,$35C7            ; normal play: the per-round target-column table
+3585: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107}
+3588: E6 0F           AND     $0F                 
+358A: CB 3F           SRL     A                   ; halved -- selects the table row
+358C: CD 45 0C        CALL    $0C45               ; {code.fetchWordFromTableIndex} fetch that row's base
+358F: EB              EX      DE,HL               
+3590: 3A 41 8D        LD      A,($8D41)           ; {hard.workRam+541} the rolling frame counter
+3593: E6 07           AND     $07                 ; low three bits pick a column in the row
+
+loc_3595:
+3595: E7              RST     $20                 ; read the target column
+3596: 4F              LD      C,A                 
+3597: DD 7E 06        LD      A,(IX+$06)          
+359A: B9              CP      C                   
+359B: CA 17 36        JP      Z,$3617             ; {code.enterPreSpawnGateIfBelowLimit} yes -- the pre-spawn guard
+
+loc_359e:
+359E: FE 14           CP      $14                 ; still too near the edge it entered?
+35A0: D8              RET     C                   ; yes -- keep walking
+35A1: DD 36 08 01     LD      (IX+$08),$01        ; far enough -- latch onto the target
+35A5: 11 38 38        LD      DE,$3838            ; the approach animation
+35A8: DD CB 07 4E     BIT     1,(IX+$07)          ; the approach-variant flag
+35AC: 28 03           JR      Z,$35B1             ; {code.loc_35b1} default approach
+35AE: 11 56 38        LD      DE,$3856            ; variant approach
+
+loc_35b1:
+35B1: C3 1E 38        JP      $381E               ; {code.setActorAnimation} point the actor at it and restart
+
+loc_35b4:
+35B4: DD CB 07 56     BIT     2,(IX+$07)          ; lane path: the skip-lookup flag
+35B8: 28 08           JR      Z,$35C2             ; {code.loc_35c2} clear -- step on the actor's own column
+35BA: 2A 6F 8D        LD      HL,($8D6F)          ; {hard.workRam+56F} the alternate lane target table
+35BD: 3A 7B 8D        LD      A,($8D7B)           ; {hard.workRam+57B} indexed by the per-slot spawn tally
+35C0: 18 D3           JR      $3595               ; {code.loc_3595} read the target from it
+
+loc_35c2:
+35C2: DD 7E 06        LD      A,(IX+$06)          ; the actor's own column
+35C5: 18 D7           JR      $359E               ; {code.loc_359e} straight to the range gate
+
+; ---- $35C7-$3616: data ----
+35C7: D7 35 DF 35 E7 35 EF 35 F7 35 FF 35 07 36 0F 36
+35D7: 09 0D 11 09 0D 11 09 0D 09 11 0D 11 0D 09 0D 09
+35E7: 11 0D 09 11 0D 09 11 0D 08 0B 0F 12 08 12 0B 0F
+35F7: 12 0F 0B 08 0F 12 08 0B 08 0B 0E 11 0B 08 11 0E
+3607: 11 0E 0B 08 0E 11 0B 08 08 0B 0F 12 0A 11 09 0D
+
+; pre-spawn guard: when B is below 0x20 tail to the frozen pre-spawn gate,
+; otherwise bail (reached by tail-jump from the target-tile resolver, so
+; both run in that caller's frame)
+enterPreSpawnGateIfBelowLimit:
+3617: 78              LD      A,B                 ; the actor's advanced X
+3618: FE 20           CP      $20                 
+361A: D0              RET     NC                  ; not yet -- nothing spawns this pass
+361B: 18 40           JR      $365D               ; {code.spawnObjectGatedByArmedActorCount} crossed below -- try the pre-spawn gate
+
+; actor end-of-move guard: gate on rec+8 bit0, else tail into the end-of-
+; move dispatch finishActorOrArmTurnaround
+dispatchEndOfMoveIfFlagged:
+361D: DD CB 08 46     BIT     0,(IX+$08)          ; the end-of-move flag
+3621: C8              RET     Z                   ; move still in progress -- nothing to close out
+3622: C3 75 37        JP      $3775               ; {code.finishActorOrArmTurnaround} step landed -- run the end-of-move dispatch
+
+; guard on the actor record at IX, tail-jumped from the phase dispatcher
+; when the phase byte (ix+6) >= 0x14: if the +0x08 latch bit0 is set the
+; actor is already committed and it returns inert, else it delegates to
+; the target-tile resolver in the same tail frame
+resolveActorTargetUnlessCommitted:
+3625: DD CB 08 46     BIT     0,(IX+$08)          ; the approach-committed flag
+3629: C0              RET     NZ                  ; already committed -- keep the chosen approach
+362A: C3 7C 35        JP      $357C               ; {code.resolveTargetColumnAndArmApproach} not yet -- re-resolve the target column
+
+; phase dispatch for the actor record at IX, gated by a per-actor delay
+dispatchActorPhaseGatedByDelay:
+362D: DD 7E 06        LD      A,(IX+$06)          ; the actor's phase byte
+3630: FE 07           CP      $07                 ; low band?
+3632: 38 E9           JR      C,$361D             ; {code.dispatchEndOfMoveIfFlagged} a settling actor -- the end-of-move guard
+3634: FE 14           CP      $14                 ; high band?
+3636: 30 ED           JR      NC,$3625            ; {code.resolveActorTargetUnlessCommitted} a targeting actor -- the target resolver
+3638: 3A 7D 8D        LD      A,($8D7D)           ; {hard.workRam+57D} middle band: the wave-progress counter
+363B: FE 0E           CP      $0E                 
+363D: 38 06           JR      C,$3645             ; {code.loc_3645} no -- run the delay
+363F: DD 7E 06        LD      A,(IX+$06)          ; yes -- freeze the lower middle phases
+3642: FE 13           CP      $13                 ; only the top middle phase slips through
+3644: D8              RET     C                   ; below it -- idle this frame
+
+loc_3645:
+3645: 21 6B 8D        LD      HL,$8D6B            ; the per-actor delay counter
+3648: 7E              LD      A,(HL)              
+3649: A7              AND     A                   
+364A: 28 02           JR      Z,$364E             ; {code.loc_364e} elapsed
+364C: 35              DEC     (HL)                ; tick the delay down
+364D: C9              RET                         ; still waiting
+
+loc_364e:
+364E: 78              LD      A,B                 ; delay elapsed: the actor's X
+364F: FE 80           CP      $80                 ; in the near half of the screen?
+3651: D0              RET     NC                  ; far half -- don't reload or act
+3652: EB              EX      DE,HL               ; aim at the delay counter
+3653: 21 8E 36        LD      HL,$368E            ; the per-round delay-reload table
+3656: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} the round
+3659: E6 07           AND     $07                 
+365B: E7              RST     $20                 ; fetch the reload value
+365C: 12              LD      (DE),A              ; reload the delay, then fall into the pre-spawn gate
+
+; pre-spawn gate: when the actor record's arm bit (rec+0x0b bit0) is set,
+; require exactly one enemy-actor record whose +0x02 state byte holds the
+; spawn value (bail on any other count); when the arm bit is clear or the
+; count is exactly one, seat the sprite-object scan window and fall
+; through to the slot scanner
+spawnObjectGatedByArmedActorCount:
+365D: DD CB 0B 46     BIT     0,(IX+$0B)          ; this actor's spawn-arm bit
+3661: 28 14           JR      Z,$3677             ; {code.loc_3677} clear -- spawn unconditionally
+3663: 21 E2 8A        LD      HL,$8AE2            
+3666: 11 18 00        LD      DE,$0018            
+3669: 4A              LD      C,D                 
+366A: 06 06           LD      B,$06               ; six records to scan
+
+loc_366c:
+366C: 7E              LD      A,(HL)              ; this record's state
+366D: FE 03           CP      $03                 
+366F: 20 01           JR      NZ,$3672            ; {code.loc_3672}
+3671: 0C              INC     C                   ; tally it
+
+loc_3672:
+3672: 19              ADD     HL,DE               ; next record
+3673: 10 F7           DJNZ    $366C               ; {code.loc_366c}
+3675: 0D              DEC     C                   ; exactly one in that state?
+3676: C0              RET     NZ                  ; no -- refuse the spawn
+
+loc_3677:
+3677: FD 21 70 8B     LD      IY,$8B70            ; seat a window over the sprite-object pool
+367B: 11 18 00        LD      DE,$0018            
+367E: 06 05           LD      B,$05               ; five slots to offer the spawner
+
+; find a free actor slot in the IY table and spawn into the IX template
+spawnObjectIntoFreeSlot:
+3680: FD 7E 00        LD      A,(IY+$00)          ; a candidate slot's first header byte
+3683: FD B6 01        OR      (IY+$01)            
+3686: 0F              RRCA                        
+3687: 30 0D           JR      NC,$3696            ; {code.loc_3696} clear -- this slot is free
+3689: FD 19           ADD     IY,DE               ; occupied -- next slot
+368B: 10 F3           DJNZ    $3680               ; {code.spawnObjectIntoFreeSlot} try the rest of the window
+368D: C9              RET                         ; pool full -- nothing spawns
+
+; ---- $368E-$3695: data ----
+368E: 28 28 20 20 18 18 10 10
+
+loc_3696:
+3696: DD CB 07 56     BIT     2,(IX+$07)          ; is this a lane actor?
+369A: 28 13           JR      Z,$36AF             ; {code.loc_36af} no -- skip the lane bookkeeping
+369C: 21 7B 8D        LD      HL,$8D7B            ; the per-slot spawn tally
+369F: 34              INC     (HL)                ; bump it
+36A0: 21 79 8D        LD      HL,$8D79            ; the active-lane count
+36A3: 7E              LD      A,(HL)              
+36A4: A7              AND     A                   
+36A5: 28 08           JR      Z,$36AF             ; {code.loc_36af} none -- leave the pacer alone
+36A7: 35              DEC     (HL)                ; consume one lane
+36A8: 21 75 8D        LD      HL,$8D75            ; the lane-spawn pacer
+36AB: 77              LD      (HL),A              ; seed it with the pre-decrement lane count
+36AC: 2C              INC     L                   ; its companion reset latch
+36AD: 36 00           LD      (HL),$00            ; clear it
+
+loc_36af:
+36AF: 21 41 8D        LD      HL,$8D41            ; the machine-wide animation-frame id
+36B2: 34              INC     (HL)                ; step it
+36B3: 20 01           JR      NZ,$36B6            ; {code.loc_36b6} skip 0 on wrap...
+36B5: 34              INC     (HL)                ; ...0 is reserved as no-sprite
+
+loc_36b6:
+36B6: 4E              LD      C,(HL)              
+36B7: DD 71 14        LD      (IX+$14),C          ; tag the new actor with this frame id
+36BA: 21 88 39        LD      HL,$3988            ; the default spawn animation
+36BD: DD CB 07 4E     BIT     1,(IX+$07)          ; the variant flag
+36C1: 28 03           JR      Z,$36C6             ; {code.loc_36c6}
+36C3: 21 94 39        LD      HL,$3994            ; the turn-variant animation
+
+loc_36c6:
+36C6: DD 75 0C        LD      (IX+$0C),L          ; store the animation pointer, low
+36C9: DD 74 0D        LD      (IX+$0D),H          
+36CC: DD 36 0E 00     LD      (IX+$0E),$00        ; clear the animation sub-step
+36D0: DD 36 11 28     LD      (IX+$11),$28        ; seed the spawn countdown
+36D4: DD 36 02 04     LD      (IX+$02),$04        ; initial state
+36D8: CD DE 36        CALL    $36DE               ; {code.mergeActorAttributeByte} build the attribute byte
+36DB: C3 9D 37        JP      $379D               ; {code.spawnActorSlotFromTemplate} initialise the found slot from the template
+
+; build an actor attribute byte (+0x08) via two table lookups with
+; flag/phase/stage adjustments
+mergeActorAttributeByte:
+36DE: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} the round number
+36E1: FE 10           CP      $10                 ; clamp the round below 16
+36E3: 38 02           JR      C,$36E7             ; {code.loc_36e7}
+36E5: 3E 0E           LD      A,$0E               ; at 16 or over, pin it to 0x0e
+
+loc_36e7:
+36E7: 47              LD      B,A                 
+36E8: 3A 20 88        LD      A,($8820)           ; {hard.workRam+20} the difficulty setting
+36EB: 87              ADD     A,A                 ; doubled -- two rows per difficulty step
+36EC: 80              ADD     A,B                 ; plus the round -- the base-table index
+36ED: 21 37 37        LD      HL,$3737            ; the attribute base table
+36F0: E7              RST     $20                 ; seed the value from it
+36F1: DD CB 16 46     BIT     0,(IX+$16)          ; the record's armed bit
+36F5: 28 0C           JR      Z,$3703             ; {code.loc_3703} clear -- no step-down here
+36F7: 3D              DEC     A                   ; step the value down one
+36F8: 28 16           JR      Z,$3710             ; {code.loc_3710} hit zero -- stop stepping
+36FA: DD CB 13 46     BIT     0,(IX+$13)          ; the record's phase bit
+36FE: 28 03           JR      Z,$3703             ; {code.loc_3703} clear -- no second step
+3700: 3D              DEC     A                   ; step down once more
+3701: 28 0D           JR      Z,$3710             ; {code.loc_3710} zero -- stop
+
+loc_3703:
+3703: 47              LD      B,A                 
+3704: DD 7E 06        LD      A,(IX+$06)          ; the actor's phase field
+3707: FE 09           CP      $09                 
+3709: 78              LD      A,B                 
+370A: 30 04           JR      NC,$3710            ; {code.loc_3710} no -- skip the phase step-down
+370C: 3D              DEC     A                   ; early -- step down one
+370D: 28 01           JR      Z,$3710             ; {code.loc_3710} zero -- stop
+370F: 3D              DEC     A                   ; and once more
+
+loc_3710:
+3710: 47              LD      B,A                 
+3711: 3A 01 89        LD      A,($8901)           ; {hard.workRam+101}
+3714: FE 04           CP      $04                 
+3716: 78              LD      A,B                 
+3717: 30 03           JR      NC,$371C            ; {code.loc_371c}
+3719: 3E 03           LD      A,$03               ; yes -- bias the value up by three
+371B: 80              ADD     A,B                 
+
+loc_371c:
+371C: 21 27 37        LD      HL,$3727            ; the attribute merge table
+371F: E7              RST     $20                 ; look up the merge bits
+3720: DD B6 08        OR      (IX+$08)            ; lay them over the existing attribute
+3723: DD 77 08        LD      (IX+$08),A          ; store the attribute byte
+3726: C9              RET                         
+
+; ---- $3727-$3756: data ----
+3727: 00 10 20 30 40 50 60 70 80 90 A0 B0 C0 D0 E0 F0
+3737: 01 01 02 02 03 02 04 02 05 03 05 03 06 03 06 03
+3747: 07 03 07 03 07 04 07 04 07 04 07 04 07 04 07 04
+
+; advance an actor's X, then dispatch on the stage countdown
+advanceActorXAndDispatchMove:
+3757: DD 7E 0A        LD      A,(IX+$0A)          ; the signed velocity
+375A: ED 44           NEG                         
+375C: 47              LD      B,A                 
+375D: DD 7E 05        LD      A,(IX+$05)          ; the low X byte
+3760: B8              CP      B                   
+3761: 30 03           JR      NC,$3766            ; {code.loc_3766}
+3763: DD 35 06        DEC     (IX+$06)            ; borrow -- step the column/lap counter down
+
+loc_3766:
+3766: DD 86 0A        ADD     A,(IX+$0A)          ; apply the velocity to X
+3769: DD 77 05        LD      (IX+$05),A          
+376C: 47              LD      B,A                 
+376D: 3A 01 89        LD      A,($8901)           ; {hard.workRam+101} the stage countdown
+3770: FE 03           CP      $03                 
+3772: DA 2D 36        JP      C,$362D             ; {code.dispatchActorPhaseGatedByDelay} yes -- the phase-state AI; else the end-of-move dispatch
+
+; end-of-move dispatch for an actor record: finish-blank the sprite band
+; in phase 5, else arm a turn-around animation
+finishActorOrArmTurnaround:
+3775: 3A 0A 88        LD      A,($880A)           ; {hard.workRam+A} the in-play sub-state
+3778: FE 05           CP      $05                 ; the board-finish phase?
+377A: 28 19           JR      Z,$3795             ; {code.loc_3795} yes -- retire the actor
+377C: DD 7E 06        LD      A,(IX+$06)          ; otherwise the move counter
+377F: FE 02           CP      $02                 
+3781: D0              RET     NC                  ; still mid-pass -- leave it
+3782: DD 36 08 00     LD      (IX+$08),$00        ; clear the animation latch
+3786: 11 29 38        LD      DE,$3829            ; the turn-around animation
+3789: DD CB 07 4E     BIT     1,(IX+$07)          ; the variant flag
+378D: 28 03           JR      Z,$3792             ; {code.loc_3792} default
+378F: 11 47 38        LD      DE,$3847            ; the variant turn-around
+
+loc_3792:
+3792: C3 1E 38        JP      $381E               ; {code.setActorAnimation} point the actor at it and restart -- it reverses
+
+loc_3795:
+3795: DD 7E 06        LD      A,(IX+$06)          ; finish phase: the move counter
+3798: A7              AND     A                   
+3799: C0              RET     NZ                  ; not yet -- keep moving
+379A: C3 53 35        JP      $3553               ; {code.blankActorSpriteBand} blank the sprite band -- the actor disappears
+
+; initialise a new actor slot (at IY) from a template record (at IX)
+spawnActorSlotFromTemplate:
+379D: FD 36 00 01     LD      (IY+$00),$01        ; mark the new slot live
+37A1: FD 36 02 04     LD      (IY+$02),$04        ; its starting state
+37A5: FD 71 14        LD      (IY+$14),C          ; its collision key
+37A8: AF              XOR     A                   
+37A9: FD 77 07        LD      (IY+$07),A          ; clear the facing/variant flag
+37AC: FD 77 0E        LD      (IY+$0E),A          ; clear the frame-hold
+37AF: DD 7E 05        LD      A,(IX+$05)          ; copy the template X, biased into sprite space
+37B2: C6 80           ADD     A,$80               
+37B4: FD 77 05        LD      (IY+$05),A          
+37B7: DD 7E 03        LD      A,(IX+$03)          ; copy the template's paired position, biased likewise
+37BA: C6 80           ADD     A,$80               
+37BC: FD 77 03        LD      (IY+$03),A          
+37BF: DD 7E 04        LD      A,(IX+$04)          ; the Y coordinate, nudged up one row
+37C2: D6 01           SUB     $01                 
+37C4: FD 77 04        LD      (IY+$04),A          
+37C7: DD 7E 06        LD      A,(IX+$06)          ; the column companion, nudged over one
+37CA: C6 01           ADD     A,$01               
+37CC: FD 77 06        LD      (IY+$06),A          
+37CF: 21 A5 38        LD      HL,$38A5            ; the normal-speed table
+37D2: 3A 20 88        LD      A,($8820)           ; {hard.workRam+20} the difficulty
+37D5: FE 07           CP      $07                 
+37D7: 20 03           JR      NZ,$37DC            ; {code.loc_37dc}
+37D9: 21 AD 38        LD      HL,$38AD            ; yes -- the faster speed table
+
+loc_37dc:
+37DC: 3A 00 89        LD      A,($8900)           ; {hard.workRam+100} the speed-escalation index
+37DF: FE 08           CP      $08                 
+37E1: 38 02           JR      C,$37E5             ; {code.loc_37e5}
+37E3: 3E 07           LD      A,$07               ; clamp to the last entry
+
+loc_37e5:
+37E5: E7              RST     $20                 ; fetch the speed magnitude
+37E6: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} the round
+37E9: E6 01           AND     $01                 
+37EB: 7E              LD      A,(HL)              ; the magnitude
+37EC: 28 02           JR      Z,$37F0             ; {code.loc_37f0} even -- travel one way
+37EE: ED 44           NEG                         ; odd -- mirror the facing
+
+loc_37f0:
+37F0: FD 77 0A        LD      (IY+$0A),A          ; the new actor's velocity
+37F3: DD 77 0A        LD      (IX+$0A),A          ; mirror it into the template too
+37F6: 21 B5 38        LD      HL,$38B5            ; the animation-pointer table
 
 loc_37f9:
 37F9: DD 7E 07        LD      A,(IX+$07)          ; the template flag
@@ -8068,7 +8306,7 @@ loc_3896:
 38A3: 34              INC     (HL)                ; ...the signature-mismatch flag
 38A4: C9              RET                         
 
-; ---- $38A5-$3A0E: data ----
+; ---- $38A5-$39AE: data ----
 38A5: 10 11 12 13 14 15 16 17 13 14 15 16 17 17 17 17
 38B5: CB 38 DA 38 E9 38 F8 38 07 39 16 39 25 39 25 39
 38C5: 25 39 34 39 43 39 40 2D 12 40 02 0C 40 3B 06 40
@@ -8085,16 +8323,70 @@ loc_3896:
 3975: 10 FF 70 39 44 2A 12 44 2B 18 44 29 20 44 1F 10
 3985: FF 7F 39 40 26 28 40 29 20 40 1F 10 FF 8B 39 44
 3995: 26 28 44 29 20 44 1F 10 FF 97 39 40 2A 12 40 2B
-39A5: 18 40 06 10 40 0B 10 FF A6 39 CD 06 40 3A 07 89
-39B5: E6 01 CA 87 3B DD 7E 0A ED 44 47 DD 7E 03 B8 30
-39C5: 03 DD 35 04 DD 86 0A DD 77 03 DD 46 04 DD 7E 07
-39D5: A7 28 79 78 FE 04 38 6B FE 10 D8 21 7D 8D 7E FE
-39E5: 0E 30 20 3A 07 89 FE 06 30 0C 3A 08 89 FE 03 38
-39F5: 05 7E FE 08 30 0D 3A 20 88 FE 07 28 06 DD 7E 06
-3A05: FE 10 D0 3A 75 8D A7 C0 DD 7E
+39A5: 18 40 06 10 40 0B 10 FF A6 39
 
-loc_3a0f:
-3A0F: 08              EX      AF,AF'              
+; enemy actor state handler for the record at IX
+advanceEnemyActorMotion:
+39AF: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} step the enemy's animation
+39B2: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107} the round-frame counter
+39B5: E6 01           AND     $01                 ; its low bit alternates the motion axis
+39B7: CA 87 3B        JP      Z,$3B87             ; {code.advanceTravelingEnemyToArrival} even frame: horizontal travel; else the vertical mover
+
+; advance the enemy actor's vertical position along its velocity, then
+; branch on state
+advanceEnemyVerticalAndDispatchByAltitude:
+39BA: DD 7E 0A        LD      A,(IX+$0A)          ; the enemy's signed vertical velocity
+39BD: ED 44           NEG                         
+39BF: 47              LD      B,A                 
+39C0: DD 7E 03        LD      A,(IX+$03)          ; the low byte of the vertical position
+39C3: B8              CP      B                   
+39C4: 30 03           JR      NC,$39C9            ; {code.loc_39c9}
+39C6: DD 35 04        DEC     (IX+$04)            ; borrow into the coarse Y
+
+loc_39c9:
+39C9: DD 86 0A        ADD     A,(IX+$0A)          ; apply the velocity
+39CC: DD 77 03        LD      (IX+$03),A          
+39CF: DD 46 04        LD      B,(IX+$04)          ; the coarse on-screen Y -- shrinks as it rises
+39D2: DD 7E 07        LD      A,(IX+$07)          ; the behaviour flag
+39D5: A7              AND     A                   
+39D6: 28 79           JR      Z,$3A51             ; {code.armActorDropAnimationNearTop} plain climb -- the arrive-at-top step
+39D8: 78              LD      A,B                 
+39D9: FE 04           CP      $04                 
+39DB: 38 6B           JR      C,$3A48             ; {code.resetActorSubstateAndReloadStateTimer} yes -- restart the actor's state machine
+39DD: FE 10           CP      $10                 
+39DF: D8              RET     C                   ; yes -- coast this frame; else the fire/drop gate
+
+; gate the enemy fire/drop decision on the level counters, then in the
+; shared tail spawn a shot when the derived target column lines up with
+; the actor
+fireEnemyShotWhenAlignedWithPlayer:
+39E0: 21 7D 8D        LD      HL,$8D7D            
+39E3: 7E              LD      A,(HL)              
+39E4: FE 0E           CP      $0E                 
+39E6: 30 20           JR      NC,$3A08            ; {code.loc_3a08}
+39E8: 3A 07 89        LD      A,($8907)           ; {hard.workRam+107}
+39EB: FE 06           CP      $06                 
+39ED: 30 0C           JR      NC,$39FB            ; {code.loc_39fb}
+39EF: 3A 08 89        LD      A,($8908)           ; {hard.workRam+108}
+39F2: FE 03           CP      $03                 
+39F4: 38 05           JR      C,$39FB             ; {code.loc_39fb}
+39F6: 7E              LD      A,(HL)              
+39F7: FE 08           CP      $08                 
+39F9: 30 0D           JR      NC,$3A08            ; {code.loc_3a08}
+
+loc_39fb:
+39FB: 3A 20 88        LD      A,($8820)           ; {hard.workRam+20}
+39FE: FE 07           CP      $07                 
+3A00: 28 06           JR      Z,$3A08             ; {code.loc_3a08}
+3A02: DD 7E 06        LD      A,(IX+$06)          
+3A05: FE 10           CP      $10                 
+3A07: D0              RET     NC                  
+
+loc_3a08:
+3A08: 3A 75 8D        LD      A,($8D75)           ; {hard.workRam+575}
+3A0B: A7              AND     A                   
+3A0C: C0              RET     NZ                  
+3A0D: DD 7E 08        LD      A,(IX+$08)          
 3A10: E6 F0           AND     $F0                 ; the enemy's firing-state gate -- the status byte's high nibble must be set to shoot
 3A12: C8              RET     Z                   ; not in a firing state -- no shot
 3A13: DD 7E 15        LD      A,(IX+$15)          ; read this enemy's shot-cooldown counter
@@ -8138,10 +8430,25 @@ loc_3a42:
 3A45: 28 25           JR      Z,$3A6C             ; {code.launchProjectileIntoFreeSlot} aligned -- fire a shot into a free slot
 3A47: C9              RET                         ; not aligned -- no shot this frame
 
-; ---- $3A48-$3A6B: data ----
-3A48: DD 36 02 00 DD 36 11 20 C9 78 FE 02 D0 11 D1 3B
-3A58: CD 1E 38 DD 36 02 02 DD 36 11 28 C9 10 15 0D 1B
-3A68: 0F 11 13 1C
+; reset the enemy actor's sub-state and reload its state timer
+resetActorSubstateAndReloadStateTimer:
+3A48: DD 36 02 00     LD      (IX+$02),$00        
+3A4C: DD 36 11 20     LD      (IX+$11),$20        
+3A50: C9              RET                         
+
+; arm the drop animation when the actor is near the top of its travel
+armActorDropAnimationNearTop:
+3A51: 78              LD      A,B                 
+3A52: FE 02           CP      $02                 
+3A54: D0              RET     NC                  
+3A55: 11 D1 3B        LD      DE,$3BD1            
+3A58: CD 1E 38        CALL    $381E               ; {code.setActorAnimation}
+3A5B: DD 36 02 02     LD      (IX+$02),$02        
+3A5F: DD 36 11 28     LD      (IX+$11),$28        
+3A63: C9              RET                         
+
+; ---- $3A64-$3A6B: data ----
+3A64: 10 15 0D 1B 0F 11 13 1C
 
 ; launch a projectile into the first free slot of the 3-slot object table
 launchProjectileIntoFreeSlot:
@@ -8238,19 +8545,54 @@ loc_3b24:
 3B26: DD 77 15        LD      (IX+$15),A          ; rotate the firing enemy's own display attribute
 3B29: C9              RET                         ; return -- the looked-up step value is left in the actor record's +0x15 field
 
-; ---- $3B2A-$3BE2: data ----
+; ---- $3B2A-$3B86: data ----
 3B2A: 00 01 01 04 04 04 07 0A 0D 0D 0D 0D 0D 20 1C 18
 3B3A: 20 28 30 18 30 20 22 24 26 28 30 28 30 67 3B 69
 3B4A: 3B 6B 3B 6D 3B 6F 3B 71 3B 73 3B 75 3B 77 3B 79
 3B5A: 3B 7B 3B 7D 3B 7F 3B 81 3B 83 3B 85 3B 40 48 40
 3B6A: 48 40 40 40 44 40 48 40 50 40 58 40 30 40 20 40
-3B7A: 20 40 1C 40 1C 40 1C 40 18 40 18 40 38 DD CB 08
-3B8A: 46 C2 BA 39 DD 7E 03 DD 86 0A 30 03 DD 34 04 DD
-3B9A: 77 03 DD 46 04 DD 7E 07 A7 CA CA 3B 78 FE 1D 30
-3BAA: 03 C3 E0 39 DD 34 02 AF DD 77 00 DD 36 01 01 DD
-3BBA: CB 08 86 DD 36 09 20 DD 77 14 11 29 38 C3 1E 38
-3BCA: 78 FE 1B D4 53 35 C9 40 34 07 40 33 08 40 32 09
-3BDA: 40 31 20 40 00 F0 FF DD 3B
+3B7A: 20 40 1C 40 1C 40 1C 40 18 40 18 40 38
+
+; horizontal-travel phase of an enemy actor whose (+8) bit0 is clear
+advanceTravelingEnemyToArrival:
+3B87: DD CB 08 46     BIT     0,(IX+$08)          
+3B8B: C2 BA 39        JP      NZ,$39BA            ; {code.advanceEnemyVerticalAndDispatchByAltitude}
+3B8E: DD 7E 03        LD      A,(IX+$03)          
+3B91: DD 86 0A        ADD     A,(IX+$0A)          
+3B94: 30 03           JR      NC,$3B99            ; {code.loc_3b99}
+3B96: DD 34 04        INC     (IX+$04)            
+
+loc_3b99:
+3B99: DD 77 03        LD      (IX+$03),A          
+3B9C: DD 46 04        LD      B,(IX+$04)          
+3B9F: DD 7E 07        LD      A,(IX+$07)          
+3BA2: A7              AND     A                   
+3BA3: CA CA 3B        JP      Z,$3BCA             ; {code.loc_3bca}
+3BA6: 78              LD      A,B                 
+3BA7: FE 1D           CP      $1D                 
+3BA9: 30 03           JR      NC,$3BAE            ; {code.loc_3bae}
+3BAB: C3 E0 39        JP      $39E0               ; {code.fireEnemyShotWhenAlignedWithPlayer}
+
+loc_3bae:
+3BAE: DD 34 02        INC     (IX+$02)            
+3BB1: AF              XOR     A                   
+3BB2: DD 77 00        LD      (IX+$00),A          
+3BB5: DD 36 01 01     LD      (IX+$01),$01        
+3BB9: DD CB 08 86     RES     0,(IX+$08)          
+3BBD: DD 36 09 20     LD      (IX+$09),$20        
+3BC1: DD 77 14        LD      (IX+$14),A          
+3BC4: 11 29 38        LD      DE,$3829            
+3BC7: C3 1E 38        JP      $381E               ; {code.setActorAnimation}
+
+loc_3bca:
+3BCA: 78              LD      A,B                 
+3BCB: FE 1B           CP      $1B                 
+3BCD: D4 53 35        CALL    NC,$3553            ; {code.blankActorSpriteBand}
+3BD0: C9              RET                         
+
+; ---- $3BD1-$3BE2: data ----
+3BD1: 40 34 07 40 33 08 40 32 09 40 31 20 40 00 F0 FF
+3BE1: DD 3B
 
 ; object state-6 handler: animation-tick, then home/free-run the record's
 ; position+row; on arrival bump the wave/enemy tallies, blank the sprite
@@ -8405,16 +8747,93 @@ loc_3cd3:
 3D0D: F1              POP     AF                  
 3D0E: C9              RET                         ; return -- child actor spawned and linked to its parent
 
-; ---- $3D0F-$3D98: data ----
-3D0F: 40 83 10 40 89 10 FF 0F 3D 06 20 DD 4E 17 3A 45
-3D1F: 8D A7 28 18 DD 4E 12 0C 28 12 FE 04 38 02 3E 03
-3D2F: 47 C6 06 4F 11 0F 03 83 5F FF 06 38 DD 70 11 79
-3D3F: DD CB 07 4E 28 0B 0C 3A 45 8D A7 79 28 03 3E 03
-3D4F: 81 21 D3 3D CD 45 0C CD 1E 38 DD 34 02 CD 06 40
-3D5F: DD 35 11 C0 DD 7E 16 FE 07 CA 99 3D 4F A7 28 01
-3D6F: 3D 11 12 03 83 5F FF 21 49 3E 79 FE 04 20 0A CD
-3D7F: 45 0C CD 1E 38 DD 36 11 30 0C DD 71 13 DD 34 02
-3D8F: CD 06 40 DD 35 11 C0 C3 53 35
+; ---- $3D0F-$3D17: data ----
+3D0F: 40 83 10 40 89 10 FF 0F 3D
+
+; object state-8 handler (ROM 0x3d18; dispatched with the object record in
+; IX)
+armEnemyState8Animation:
+3D18: 06 20           LD      B,$20               
+3D1A: DD 4E 17        LD      C,(IX+$17)          
+3D1D: 3A 45 8D        LD      A,($8D45)           ; {hard.workRam+545}
+3D20: A7              AND     A                   
+3D21: 28 18           JR      Z,$3D3B             ; {code.loc_3d3b}
+3D23: DD 4E 12        LD      C,(IX+$12)          
+3D26: 0C              INC     C                   
+3D27: 28 12           JR      Z,$3D3B             ; {code.loc_3d3b}
+3D29: FE 04           CP      $04                 
+3D2B: 38 02           JR      C,$3D2F             ; {code.loc_3d2f}
+3D2D: 3E 03           LD      A,$03               
+
+loc_3d2f:
+3D2F: 47              LD      B,A                 
+3D30: C6 06           ADD     A,$06               
+3D32: 4F              LD      C,A                 
+3D33: 11 0F 03        LD      DE,$030F            
+3D36: 83              ADD     A,E                 
+3D37: 5F              LD      E,A                 
+3D38: FF              RST     $38                 
+3D39: 06 38           LD      B,$38               
+
+loc_3d3b:
+3D3B: DD 70 11        LD      (IX+$11),B          
+3D3E: 79              LD      A,C                 
+3D3F: DD CB 07 4E     BIT     1,(IX+$07)          
+3D43: 28 0B           JR      Z,$3D50             ; {code.loc_3d50}
+3D45: 0C              INC     C                   
+3D46: 3A 45 8D        LD      A,($8D45)           ; {hard.workRam+545}
+3D49: A7              AND     A                   
+3D4A: 79              LD      A,C                 
+3D4B: 28 03           JR      Z,$3D50             ; {code.loc_3d50}
+3D4D: 3E 03           LD      A,$03               
+3D4F: 81              ADD     A,C                 
+
+loc_3d50:
+3D50: 21 D3 3D        LD      HL,$3DD3            
+3D53: CD 45 0C        CALL    $0C45               ; {code.fetchWordFromTableIndex}
+3D56: CD 1E 38        CALL    $381E               ; {code.setActorAnimation}
+3D59: DD 34 02        INC     (IX+$02)            
+
+; object state-9 handler (ROM 0x3d5c-0x3d8e; ROM jump table 0x339b index
+; 9, also fall-through from armEnemyState8Animation)
+advanceEnemyAnimationPhase:
+3D5C: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame}
+3D5F: DD 35 11        DEC     (IX+$11)            
+3D62: C0              RET     NZ                  
+3D63: DD 7E 16        LD      A,(IX+$16)          
+3D66: FE 07           CP      $07                 
+3D68: CA 99 3D        JP      Z,$3D99             ; {code.armEnemyTurnAnimation}
+3D6B: 4F              LD      C,A                 
+3D6C: A7              AND     A                   
+3D6D: 28 01           JR      Z,$3D70             ; {code.loc_3d70}
+3D6F: 3D              DEC     A                   
+
+loc_3d70:
+3D70: 11 12 03        LD      DE,$0312            
+3D73: 83              ADD     A,E                 
+3D74: 5F              LD      E,A                 
+3D75: FF              RST     $38                 
+3D76: 21 49 3E        LD      HL,$3E49            
+3D79: 79              LD      A,C                 
+3D7A: FE 04           CP      $04                 
+3D7C: 20 0A           JR      NZ,$3D88            ; {code.loc_3d88}
+3D7E: CD 45 0C        CALL    $0C45               ; {code.fetchWordFromTableIndex}
+3D81: CD 1E 38        CALL    $381E               ; {code.setActorAnimation}
+3D84: DD 36 11 30     LD      (IX+$11),$30        
+
+loc_3d88:
+3D88: 0C              INC     C                   
+3D89: DD 71 13        LD      (IX+$13),C          
+3D8C: DD 34 02        INC     (IX+$02)            
+
+; object state-10 handler: step the object animation, count down its frame
+; timer (ix+0x11), and on expiry blank the object's sprite band (tail to
+; blankActorSpriteBand)
+blankEnemyBandOnTimerExpiry:
+3D8F: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame}
+3D92: DD 35 11        DEC     (IX+$11)            
+3D95: C0              RET     NZ                  
+3D96: C3 53 35        JP      $3553               ; {code.blankActorSpriteBand}
 
 ; enter the record's turn/select animation state
 armEnemyTurnAnimation:
@@ -8463,8 +8882,6 @@ seedEnemyFromDescriptorAndEnterFlight:
 3E85: 2C              INC     L                   
 3E86: 7E              LD      A,(HL)              
 3E87: 3D              DEC     A                   ; start one row above the descriptor value
-
-loc_3e88:
 3E88: DD 77 04        LD      (IX+$04),A          ; seed the object's Y high byte
 3E8B: 2C              INC     L                   
 3E8C: 7E              LD      A,(HL)              
@@ -8473,8 +8890,6 @@ loc_3e88:
 3E91: 7E              LD      A,(HL)              
 3E92: DD 77 06        LD      (IX+$06),A          ; seed the object's X high byte
 3E95: DD 36 15 00     LD      (IX+$15),$00        ; clear the pointer high byte -- mark the descriptor consumed
-
-loc_3e99:
 3E99: DD 34 02        INC     (IX+$02)            ; advance the object from hatching into flight
 
 ; object state-12 handler: in-flight mover for a spawned object
@@ -8497,8 +8912,6 @@ loc_3eb8:
 3EBE: 7C              LD      A,H                 ; homing -- take the current vertical step
 3EBF: D6 02           SUB     $02                 ; shrink it toward the target
 3EC1: 38 35           JR      C,$3EF8             ; {code.loc_3ef8} underflowed -- target reached
-
-loc_3ec3:
 3EC3: 67              LD      H,A                 
 3EC4: DD 7E 03        LD      A,(IX+$03)          
 3EC7: 94              SUB     H                   ; ease it upward by the shrunk step
@@ -8815,7 +9228,7 @@ dispatchObjectStateHandler:
 
 ; per-object frame-advance: advanceObjectAnimationFrame animate, (ix+11h)
 ; dwell, on expiry bump phase + clear (ix+13h) + frame-zero-crossing
-; signature checksum bumping TAMPER_STRIKES_SIG
+; signature checksum bumping tamperStrikesSig
 advanceObjectPhaseThenAuditChecksum:
 4103: CD 06 40        CALL    $4006               ; {code.advanceObjectAnimationFrame} tick the object's animation stream
 4106: DD 35 11        DEC     (IX+$11)            ; count down the phase dwell
@@ -9678,10 +10091,10 @@ loc_532f:
 5332: 34              INC     (HL)                ; checksum miss -- bump the tamper strike tally
 5333: C9              RET                         
 
-; lane-sweep script tick gated on SLOT_SWEEP_LATCH: read the live script
-; byte at SCRIPT_DATA_PTR, tick/reseed the delay timer and advance the
-; pointer, then sweep the 6 records at ENEMY_ACTOR_TABLE activating each
-; via activateLaneActorSlot
+; lane-sweep script tick gated on slotSweepLatch: read the live script
+; byte at scriptDataPtr, tick/reseed the delay timer and advance the
+; pointer, then sweep the 6 records at enemyActorTable activating each via
+; activateLaneActorSlot
 spawnNextScriptedEnemy:
 5334: 3A 6E 8D        LD      A,($8D6E)           ; {hard.workRam+56E} read the sweep latch
 5337: A7              AND     A                   
@@ -9737,8 +10150,14 @@ loc_5374:
 loc_538e:
 538E: CD A0 53        CALL    $53A0               ; {code.seedSpawnColumnAndRunBody} stamp a fresh lane enemy into the record
 
-; ---- $5391-$539F: data ----
-5391: 21 A6 53 3A 74 8D E7 DD B6 07 DD 77 07 F1 C9
+loc_5391:
+5391: 21 A6 53        LD      HL,$53A6            
+5394: 3A 74 8D        LD      A,($8D74)           ; {hard.workRam+574}
+5397: E7              RST     $20                 
+5398: DD B6 07        OR      (IX+$07)            
+539B: DD 77 07        LD      (IX+$07),A          
+539E: F1              POP     AF                  
+539F: C9              RET                         
 
 ; spawn-one-actor entry wrapper: seed the spawn body's column entry with
 ; 0xff then run the body on the record at IX with kind byte E; the body
@@ -10463,7 +10882,7 @@ accrueCreditsFromCoinSlot2:
 5A52: 20 38           JR      NZ,$5A8C            ; {code.addCreditsAndQueueDisplay} bank the credit
 5A54: 18 34           JR      $5A8A               ; {code.addFullWrapCreditAmount} award a batch of credits
 
-; per-frame step C: rotate one input bit into the ring at DRIP_RING_C and
+; per-frame step C: rotate one input bit into the ring at dripRingC and
 ; act on phase 1
 accrueCreditFromCoin1Pulse:
 5A56: 3A 10 88        LD      A,($8810)           ; {hard.workRam+10} read the coin input port
@@ -10885,8 +11304,8 @@ loc_5d48:
 5D4C: C9              RET                         
 
 ; proximity-scan driver: test a fixed source object against 3
-; target/record pairs (SPRITE_TARGET_SLOTS stride 4 / PROJECTILE_TABLE
-; stride 0x18), aborting the scan on the first hit
+; target/record pairs (spriteTargetSlots stride 4 / projectileTable stride
+; 0x18), aborting the scan on the first hit
 scanProximityTargetPairsAgainstSource:
 5D4D: DD 21 9C 88     LD      IX,$889C            ; point at the fixed reference object -- its X/Y centre
 5D51: FD 21 7C 88     LD      IY,$887C            ; point at the first target coordinate slot
@@ -11506,7 +11925,7 @@ loc_610b:
 ; enemy-record finder: key = (HL+DE); scan 6 records at 0x8ae0 (stride
 ; 0x18) for +0x14 == key; match -> retireResetOrEngageObjectRecord (aborts
 ; frame, returns false); no match -> enqueue sound (queueSoundCommand05)
-; unless ACTIVE_OBJECT_TYPE==3, then normal return (true)
+; unless activeObjectType==3, then normal return (true)
 dispatchHitToEnemyRecordElseQueueSound:
 611F: 19              ADD     HL,DE               ; form the pointer to the collision key
 6120: 7E              LD      A,(HL)              ; read the key the shot carries
@@ -11526,7 +11945,7 @@ loc_612a:
 613C: C9              RET                         
 
 ; matched-record handler: retire the IY record on +0 flag bit0 clear,
-; reset it when the round is odd or ACTIVE_OBJECT_TYPE!=3, else scan the
+; reset it when the round is odd or activeObjectType!=3, else scan the
 ; sprite object table (0x8b70, stride 0x18, 6 recs) to engage the first
 ; record whose +0x14 tag == A; every branch aborts the frame
 retireResetOrEngageObjectRecord:
@@ -11554,7 +11973,7 @@ scanRecordsForTagEngageElseReset:
 6164: 10 F7           DJNZ    $615D               ; {code.scanRecordsForTagEngageElseReset} keep searching -- reset the actor if none match
 
 ; reset the IY actor record to its idle opening state, enqueue a fixed
-; sound command by ACTIVE_OBJECT_TYPE, then abort the caller frame
+; sound command by activeObjectType, then abort the caller frame
 ; (dissolves clearActiveObjectTypeAndAbortHandler)
 resetActorRecordQueueSoundAndAbortFrame:
 6166: AF              XOR     A                   
@@ -11847,7 +12266,7 @@ loc_633b:
 6363: 09 0A 0B 0C 0C
 
 ; two-pass projectile-proximity scan driver over the two actor boxes
-; (SPRITE_ACTOR_RECORD_SLOTS +0 / +4), forwarding I=0 then I=4 as the
+; (spriteActorRecordSlots +0 / +4), forwarding I=0 then I=4 as the
 ; interrupt-parity hit-flag selector; aborts on the first hit
 resolveProjectileCollisionsBothActorSlots:
 6368: FD 21 48 88     LD      IY,$8848            ; point at the actor coordinate boxes
@@ -11941,10 +12360,9 @@ loc_63ef:
 ; ---- $63FB-$6403: data ----
 63FB: 4F 34 06 4F 33 06 42 37 28
 
-; two-pass actor collision driver: guarded by
-; PLAY_MODE_LATCH/ROUND_COUNTER bit0, scans the actor record twice
-; (selector 0 then 4), aborting on a collision (the terminator skip inside
-; the scan unwinds this frame)
+; two-pass actor collision driver: guarded by playModeLatch/roundCounter
+; bit0, scans the actor record twice (selector 0 then 4), aborting on a
+; collision (the terminator skip inside the scan unwinds this frame)
 scanActorCollisionsBothSlots:
 6404: 3A 50 8F        LD      A,($8F50)           ; {hard.workRam+750} the play-mode latch
 6407: A7              AND     A                   
@@ -12618,7 +13036,7 @@ advanceObjectToNextStateAndArmAnim:
 
 ; object ascent step: run the animation sequencer, then subtract (rec+9)
 ; from the 16-bit position (rec+5:rec+6); below row 0x1b advance state and
-; run the HUD_INTEGRITY_STRIP_B two-pass checksum (mismatch re-enters
+; run the hudIntegrityStripB two-pass checksum (mismatch re-enters
 ; attract, else enqueue a display command); at/above 0x1b ret (reached
 ; top)
 advanceObjectAscentStep:
@@ -13231,8 +13649,8 @@ loc_6bd0:
 
 ; aim-indicator stepper: mode 0 runs the proximity redraw
 ; (clearAimIndicatorUnlessProximityHit); mode 1 sets bit2 / mode>=2 sets
-; bit3 of PLAYER_AIM_FLAGS (clearing the other), then drains
-; AIM_INDICATOR_TIMER, zeroing AIM_INDICATOR_MODE at expiry
+; bit3 of playerAimFlags (clearing the other), then drains
+; aimIndicatorTimer, zeroing aimIndicatorMode at expiry
 driveAimIndicatorHitTimerElseRescan:
 6BEE: 3A 52 8D        LD      A,($8D52)           ; {hard.workRam+552} the aim-indicator mode
 6BF1: A7              AND     A                   
@@ -13364,11 +13782,10 @@ loc_6ca5:
 6CAA: C9              RET                         
 
 ; aim-indicator / target-acquisition updater: gates on
-; GAME_ACTIVE_FLAG/GRAB_ACTIVE_FLAG/WAVE_TEARDOWN_STATE, steps
-; driveAimIndicatorHitTimerElseRescan, bails on PROXIMITY_HIT_FLAG, then
-; sets the above/below aim bit via LAUNCH_STATE / existing-lock re-
-; evaluate / closest-in-band 6-block scan (records the 5-byte lock at
-; TARGET_LOCK)
+; gameActiveFlag/grabActiveFlag/waveTeardownState, steps
+; driveAimIndicatorHitTimerElseRescan, bails on proximityHitFlag, then
+; sets the above/below aim bit via launchState / existing-lock re-evaluate
+; / closest-in-band 6-block scan (records the 5-byte lock at targetLock)
 acquireTargetLockAndSetAimIndicator:
 6CAB: 3A 06 88        LD      A,($8806)           ; {hard.workRam+6} the game-active flag
 6CAE: A7              AND     A                   
@@ -13542,10 +13959,10 @@ dispatchLevelIntroPhase:
 6DAA: B8 6D 59 6E 42 6F 5E 6F 9D 6F 32 70 5F 70
 
 ; level-intro phase 0: run the shared per-frame sound run, pick a script-
-; timer word from INTRO_SCRIPT_TIMER_TABLE (indexed by min(7,
-; ROUND_COUNTER>>2)), seat it at LAUNCH_SCRIPT_PTR, prime the intro delay,
-; and advance the intro phase; when ROUND_COUNTER bit2 is set, also run
-; the 96-byte anti-tamper compare of TAMPER_CHECK_BLOCK_0AC8 vs its clone
+; timer word from introScriptTimerTable (indexed by min(7,
+; roundCounter>>2)), seat it at launchScriptPtr, prime the intro delay,
+; and advance the intro phase; when roundCounter bit2 is set, also run the
+; 96-byte anti-tamper compare of tamperCheckBlock0ac8 vs its clone
 ; (mismatch tails to the tamper-response handler)
 seatIntroLaunchScriptAndAdvancePhase:
 6DB8: CD BC 0F        CALL    $0FBC               ; {code.queueSoundRun28} prime the intro
@@ -14885,7 +15302,7 @@ runObjectAndEnemyActorUpdate:
 76F3: C9              RET                         
 
 ; sweep the per-object state dispatcher over the six object records at
-; OBJECT_STATE_RECORD_BASE (stride 0x18)
+; objectStateRecordBase (stride 0x18)
 dispatchAllObjectStates:
 76F4: DD 21 A0 8B     LD      IX,$8BA0            ; point at the first of six object records (0x8ba0)
 76F8: 11 18 00        LD      DE,$0018            ; record stride -- 0x18 bytes per object slot
@@ -15472,10 +15889,9 @@ loc_7e85:
 7E93: C9              RET                         
 
 ; the write-anim dispatch redirect (a per-frame pre-pass): gated by the
-; run-once latch (RESET_SCAN_LATCH) and HIGH_SCORE_INSERT_RANK, else
-; selector WRITE_ANIM_HANDLER_SELECT picks one of three write-anim
-; handlers, then tail into the start-button poll
-; startGameOnStartButtonPress
+; run-once latch (resetScanLatch) and highScoreInsertRank, else selector
+; writeAnimHandlerSelect picks one of three write-anim handlers, then tail
+; into the start-button poll startGameOnStartButtonPress
 dispatchWriteAnimStateAndPollStart:
 7E94: 21 D6 7F        LD      HL,$7FD6            ; point at the start-button poll
 7E97: E5              PUSH    HL                  ; stack it as the shared return -- every path ends by polling start
@@ -15551,7 +15967,7 @@ loc_7ef5:
 7F0D: C9              RET                         
 
 ; write-anim handler 1: count down the 16-bit anim counter
-; (WRITEANIM_COUNTDOWN); on zero tail to floodWriteAnimCellsAndLatchPhase,
+; (writeanimCountdown); on zero tail to floodWriteAnimCellsAndLatchPhase,
 ; else step the index and tail to appendWriteAnimBlockRowOnPhase
 advanceWriteAnimTileIndexOnCountdown:
 7F0E: 2A 2B 8E        LD      HL,($8E2B)          ; {hard.workRam+62B} read the 16-bit inter-row countdown
@@ -15602,7 +16018,7 @@ loc_7f57:
 7F5B: 7E              LD      A,(HL)              ; the stepped tile index
 7F5C: 02              LD      (BC),A              ; stamp it on screen -- and fall into the row-appender
 
-; write-anim handler 2: rotate the phase ring (WRITEANIM_PHASE_RING); on
+; write-anim handler 2: rotate the phase ring (writeanimPhaseRing); on
 ; phase 1 advance the block pointers, drain the row countdown, and tail to
 ; floodWriteAnimCellsAndLatchPhase when it empties
 appendWriteAnimBlockRowOnPhase:
@@ -15648,7 +16064,7 @@ appendWriteAnimBlockRowOnPhase:
 ; write-anim shared tail (reached from
 ; advanceWriteAnimTileIndexOnCountdown/appendWriteAnimBlockRowOnPhase):
 ; queue a sound (queueSoundCommand00), flood-fill `count` tile/record
-; cells, then reload PHASE_TIMER and set the run-once latch
+; cells, then reload phaseTimer and set the run-once latch
 floodWriteAnimCellsAndLatchPhase:
 7FA8: CD CF 0E        CALL    $0ECF               ; {code.queueSoundCommand00} enqueue the silence sound command
 7FAB: 3A 25 8E        LD      A,($8E25)           ; {hard.workRam+625} read the count of rows drawn
@@ -15676,8 +16092,34 @@ loc_7fc7:
 7FD2: 32 2A 8E        LD      ($8E2A),A           ; {hard.workRam+62A} arm the round-end reset scan
 7FD5: C9              RET                         
 
-; ---- $7FD6-$7FFF: data ----
-7FD6: 3A 02 88 A7 C8 21 0E 88 7E A7 28 0D 2B 7E A7 3A
-7FE6: 08 89 21 48 89 20 02 2E 88 B6 A7 C0 3A 10 88 E6
-7FF6: 18 A7 C8 CD CF 0E C3 78 0D FF
+; guarded trigger reached through a jump-table pointer
+startGameOnStartButtonPress:
+7FD6: 3A 02 88        LD      A,($8802)           ; {hard.workRam+2}
+7FD9: A7              AND     A                   
+7FDA: C8              RET     Z                   
+7FDB: 21 0E 88        LD      HL,$880E            
+7FDE: 7E              LD      A,(HL)              
+7FDF: A7              AND     A                   
+7FE0: 28 0D           JR      Z,$7FEF             ; {code.loc_7fef}
+7FE2: 2B              DEC     HL                  
+7FE3: 7E              LD      A,(HL)              
+7FE4: A7              AND     A                   
+7FE5: 3A 08 89        LD      A,($8908)           ; {hard.workRam+108}
+7FE8: 21 48 89        LD      HL,$8948            
+7FEB: 20 02           JR      NZ,$7FEF            ; {code.loc_7fef}
+7FED: 2E 88           LD      L,$88               
+
+loc_7fef:
+7FEF: B6              OR      (HL)                
+7FF0: A7              AND     A                   
+7FF1: C0              RET     NZ                  
+7FF2: 3A 10 88        LD      A,($8810)           ; {hard.workRam+10}
+7FF5: E6 18           AND     $18                 
+7FF7: A7              AND     A                   
+7FF8: C8              RET     Z                   
+7FF9: CD CF 0E        CALL    $0ECF               ; {code.queueSoundCommand00}
+7FFC: C3 78 0D        JP      $0D78               ; {code.startSelectedPlayerGameConsumingCredits}
+
+; ---- $7FFF-$7FFF: data ----
+7FFF: FF
 ```

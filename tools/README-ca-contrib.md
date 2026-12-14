@@ -14,7 +14,11 @@ Optional per-game inputs in `games/<game>/`, each one `ADDR<TAB>text` per line:
 `games/<game>/ca-lines.md` (per-instruction glosses), `ca-headers.md` (a routine's header prose,
 replacing its `names.js` role; a `loc_` routine with one still gets it) and `ca-ram.md` (a work-RAM
 row's description, replacing the `names.js`-derived one). Donkey Kong carries all three: its pages
-were commented by hand before the generator could take them.
+were commented by hand before the generator could take them. Pooyan uses `ca-headers.md` and `ca-ram.md`
+for rows whose `names.js` text is evidence rather than a game fact.
+
+A game in `CAMEL_CONST_GAMES` (pooyan) has every multi-word (`UPPER_SNAKE`) names.js constant in its generated prose
+rendered in camelCase, the form its pages name cells by.
 
 `Hardware.md` and `README.md` are **hand-authored per game** (irreducible prose); the
 emitter does not generate them.

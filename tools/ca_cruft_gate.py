@@ -52,6 +52,11 @@ PATTERNS = [
     # Write-tap capture evidence: "(own byte {0,1}, 3 transitions, RUN-1P)", "TAP-B1 write-tap".
     ("capture evidence (own byte / write-tap / RUN-* / TAP-*)", re.compile(
         r"\(\s*own\s+byte\b|\bwrite-?taps?\b|\bRUN-(?:1P|2P|[A-Z]\d*)\b|\bTAP-[A-Z]\d+\b")),
+    # Golden-capture statistics: "(both goldens: 0->32 ...)", "530 transitions", "distinct=12", "gwtrace pc=5a6c".
+    ("capture statistics (goldens / transitions / distinct= / gwtrace)", re.compile(
+        r"\bgoldens?\b|\b\d+\s+transitions\b|\b\d+\s+trans\b|\bdistinct=\d|\bgwtrace\b"
+        r"|\bat f\d{2,}\b|\(f\d{2,}\b|\bwas mis-?named\b|\battract\+play\b"
+        r"|\((?:gameplay|play|attract|static)\b(?:\s+(?:0x|\d)|\s*:)", re.I)),
     ("T-state / cycle-timing modelling", re.compile(r"\bT-?states?\b|\bt-?cycles?\b|\bwait\s?states?\b(?!.*\bpaces?\b)", re.I)),
     # Our own documents: the map, the outside-in notes, the names registry and its debt files.
     ("port document citation (mechanisms.md / names.js / ...)", re.compile(
@@ -104,6 +109,7 @@ CLEAN_SAMPLES = [
     "0108\tthis port bit reads active-low",
     "010a\tread this port 0x01 twice to debounce it",
     "0bee\teach code fetched from its own byte of the request",
+    "0bf0\tthe demo plays itself (attract mode) until a coin drops",
 ]
 
 
@@ -166,6 +172,15 @@ def selftest():
         "9999\tthe port's routine splits the loop here",
         "9999\tCredit count (own byte {0,1}, 3 transitions, RUN-1P)",
         "9999\tcaught by write-tap 0x6002 @f400 TAP-B1",
+        "9999\tframe counter (both goldens: 0->32 per frame, 420/468 trans)",
+        "9999\twraps 0->255, 530 transitions = a per-frame timer",
+        "9999\tsteps phase values (gameplay distinct=12)",
+        "9999\t(gwtrace pc=5a6c inc (0x8824) at a coin accept)",
+        "9999\t(gameplay: 0->1 at f362 (game start), 1->0 at f4324 (game over))",
+        "9999\tresets to 0 at phase exhaustion (f3778)",
+        "9999\t(attract+play: ramps 0->5 then drains -- confirms lane count)",
+        "9999\t(gameplay 0x20 then slow decrement) stage countdown",
+        "9999\t(play: counts up 0..6 per stage then resets) arrival counter",
         "9999\tthe port instead calls the advance step directly",
     ]
     ok = True

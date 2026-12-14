@@ -79,6 +79,17 @@ NON_RAM_CONSTS = {}
 # Role headers taken from <game>/ca-headers.md instead of names.js (main fills it): their texts head the
 # routine even when it keeps a loc_ name.
 HEADER_TEXTS = set()
+# Games whose names.js-derived prose renders an UPPER_SNAKE names.js constant in camelCase, the form the pages
+# name cells by. Opt-in, like LOC_ROLE_GAMES; main fills CAMEL_CONSTS for these games.
+CAMEL_CONST_GAMES = {"pooyan"}
+CAMEL_CONSTS = set()
+
+
+def _camel_consts(t):
+    if not CAMEL_CONSTS:
+        return t
+    return re.sub(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b",
+                  lambda m: camel(m.group(0)) if m.group(0) in CAMEL_CONSTS else m.group(0), t)
 
 
 def _role_header(rn):
@@ -830,7 +841,7 @@ def clean_role(text):
     t = re.sub(r"\s+", " ", t).strip()     # single-line before grounding strip's end-anchors
     if _has_cruft(t):
         t = _drop_cruft_parens(t, _grounding_cleans)  # evidence parentheticals go whole (see clean_desc)
-    return _address_consts(strip_process(strip_grounding(t)))
+    return _camel_consts(_address_consts(strip_process(strip_grounding(t))))
 
 
 def _address_consts(t):
@@ -1686,6 +1697,10 @@ def main():
     # cells outside it (ROM tables, colour/video/sprite RAM) are not RAMUse rows.
     wr_lo, wr_hi = work_ram_region(game)
     all_cells = build_cells(names_path, 0x0000, 0xFFFF)
+    CAMEL_CONSTS.clear()
+    if game in CAMEL_CONST_GAMES:
+        CAMEL_CONSTS.update(re.findall(r"^export const ([A-Z][A-Z0-9_]*) = ", open(names_path).read(), re.M))
+        all_cells = [(a, nm, _camel_consts(d)) for a, nm, d in all_cells]
     ram_descs = build_ram_descs(gdir)   # a hand-written description replaces the names.js-derived one
     cells = [(a, nm, ram_descs.get(a, d).replace("|", r"\|")) if a in ram_descs else (a, nm, d)
              for a, nm, d in all_cells if wr_lo <= a <= wr_hi]
