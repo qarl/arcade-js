@@ -63,5 +63,25 @@
     "addr": "0x5391",
     "why": "return point of CALL $53A0 at $538E, where the descent stops",
     "provenance": "MAME 0.289 breakpoint hit (debugger bpset), coin_start_play tape, 600 s from reset"
+  },
+  {
+    "addr": "0x099c",
+    "why": "attract sub-state 4 handler -- index 4 of the jump table after RST $28 at $08A0, past the three entries the descent follows",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), attract mode with no input, 300 s from reset"
+  },
+  {
+    "addr": "0x0ac8",
+    "why": "attract sub-state 5 handler -- index 5 of the jump table after RST $28 at $08A0",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), attract mode with no input, 300 s from reset"
+  },
+  {
+    "addr": "0x0b32",
+    "why": "attract sub-state 6 handler -- index 6 of the jump table after RST $28 at $08A0",
+    "provenance": "MAME 0.289 breakpoint hit (debugger bpset), attract mode with no input, 300 s from reset"
+  },
+  {
+    "addr": "0x2b34",
+    "why": "return point of CALL $7E94 at $2B31, where the descent stops; $7E94 returns to its caller, as MAME shows at $1C74 -> $1C77",
+    "provenance": "static: a CALL's return point; no breakpoint hit in 1800 s of MAME (coin_start_play bot and coin_start runs)"
   }
 ]

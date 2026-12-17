@@ -52,3 +52,15 @@ The Computer Archeology pages are regenerated and pooyan is enrolled in `done_ga
 committed pages had been traced with Donkey Kong's entry points (`tools/trace.py`'s default), which
 decoded spans as code that nothing in Pooyan reaches; `games/pooyan/entrypoints.json` now seeds Pooyan
 routines that MAME executes but the static trace cannot reach.
+
+## Correction — 2026-12-17
+
+The 2026-12-14 note above says the DK-traced spans were code that nothing in Pooyan reaches, and the
+regenerated pages still showed executed Pooyan code as data. The descent follows only the first three
+entries of the attract jump table after `RST $28` at `$08A0`; the handlers at `$099C`, `$0AC8` and `$0B32`
+and the routines they call rendered as data, and `ca-lines.md` glossed two of them as never run. A MAME
+breakpoint hits each in attract mode; the 12-14 breakpoint runs did not set or did not reach them. The
+return point `$2B34` of `CALL $7E94` at `$2B31` also rendered as data; it is byte-identical to `$1C77`,
+which MAME executes, though no breakpoint at `$2B34` hit in 1800 s of MAME on the `coin_start` and
+`coin_start_play` tapes. All four are now seeded in `entrypoints.json`. A span shown as data means the
+trace does not reach it, not that the ROM never runs it.

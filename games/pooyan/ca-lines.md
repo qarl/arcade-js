@@ -525,7 +525,6 @@
 0991	point at the attract sub-state cell
 0994	advance to the next attract sub-state
 0995	the attract-script table base (0x0b26)
-099c	start of an unreachable leftover region -- never run
 0a28	reseed the animation-tick countdown -- 0x0a displayed frames between steps
 0a2a	drop to the animation phase counter (0x8d40)
 0a2b	read the phase before bumping -- picks the frame to draw now
@@ -544,7 +543,6 @@
 0a4c	stamp the bottom-right cell
 0a4d	step back left under the anchor
 0a50	stamp the bottom-left cell -- closes the 2x2 square
-0a52	start of an unreachable data/table region -- not run
 0bdd	read the next reference byte for the HUD strip check
 0bde	compare it against the on-screen HUD tile
 0be1	step up one tilemap row in the HUD strip
@@ -3063,8 +3061,7 @@
 2b2b	none pending: take the rebuild path
 2b2d	read the round-tick countdown
 2b2f	timer expired -> finish the wipe
-2b31	run the collision/hit scan
-2b3d	rotate the result flag out
+2b31	run the name-entry pre-pass
 2b3e	act only on certain frames
 2b3f	set up the column wipe
 2b42	load the rebuild write cursor

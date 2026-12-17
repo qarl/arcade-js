@@ -1485,13 +1485,56 @@ tickAttractDelayThenReseedAndAdvance:
 0998: 22 48 8F        LD      ($8F48),HL          ; {hard.workRam+748}
 099B: C9              RET                         
 
-; ---- $099C-$09F7: data ----
-099C: 06 19 CD CE 02 C0 16 0D 21 65 0A 01 C9 07 0A 96
-09AC: 20 FC 03 23 15 20 F7 01 B9 07 CD 5D 07 11 0D 06
-09BC: FF 21 70 8B AF 47 D7 21 76 0A 11 7E 0A DD 21 70
-09CC: 8B CD 0C 0A 01 18 00 DD 09 1A 3C 20 F4 CD 52 0A
-09DC: CD 25 0A 21 87 0A 22 54 8E 21 48 86 22 56 8E 21
-09EC: 50 8E 36 32 2C 34 2C 36 0D 2C 36 05
+; attract sub-state 4 handler (ROM 0x099c-0x09f7)
+buildAttractSpritesAndPrimeTextScript:
+099C: 06 19           LD      B,$19               
+099E: CD CE 02        CALL    $02CE               ; {code.blankFillRowAndStepCounter}
+09A1: C0              RET     NZ                  
+09A2: 16 0D           LD      D,$0D               
+09A4: 21 65 0A        LD      HL,$0A65            
+09A7: 01 C9 07        LD      BC,$07C9            
+
+loc_09aa:
+09AA: 0A              LD      A,(BC)              
+09AB: 96              SUB     (HL)                
+09AC: 20 FC           JR      NZ,$09AA            ; {code.loc_09aa}
+09AE: 03              INC     BC                  
+09AF: 23              INC     HL                  
+09B0: 15              DEC     D                   
+09B1: 20 F7           JR      NZ,$09AA            ; {code.loc_09aa}
+09B3: 01 B9 07        LD      BC,$07B9            
+09B6: CD 5D 07        CALL    $075D               ; {code.fillAttributeColumns}
+09B9: 11 0D 06        LD      DE,$060D            
+09BC: FF              RST     $38                 
+09BD: 21 70 8B        LD      HL,$8B70            
+09C0: AF              XOR     A                   
+09C1: 47              LD      B,A                 
+09C2: D7              RST     $10                 
+09C3: 21 76 0A        LD      HL,$0A76            
+09C6: 11 7E 0A        LD      DE,$0A7E            
+09C9: DD 21 70 8B     LD      IX,$8B70            
+
+loc_09cd:
+09CD: CD 0C 0A        CALL    $0A0C               ; {code.seedObjectRecord}
+09D0: 01 18 00        LD      BC,$0018            
+09D3: DD 09           ADD     IX,BC               
+09D5: 1A              LD      A,(DE)              
+09D6: 3C              INC     A                   
+09D7: 20 F4           JR      NZ,$09CD            ; {code.loc_09cd}
+09D9: CD 52 0A        CALL    $0A52               ; {code.paintTwo2x2TileBlocks}
+09DC: CD 25 0A        CALL    $0A25               ; {code.primeAttractAnimAndPaintTileBlocks}
+09DF: 21 87 0A        LD      HL,$0A87            
+09E2: 22 54 8E        LD      ($8E54),HL          ; {hard.workRam+654}
+09E5: 21 48 86        LD      HL,$8648            
+09E8: 22 56 8E        LD      ($8E56),HL          ; {hard.workRam+656}
+09EB: 21 50 8E        LD      HL,$8E50            
+09EE: 36 32           LD      (HL),$32            
+09F0: 2C              INC     L                   
+09F1: 34              INC     (HL)                
+09F2: 2C              INC     L                   
+09F3: 36 0D           LD      (HL),$0D            
+09F5: 2C              INC     L                   
+09F6: 36 05           LD      (HL),$05            
 
 ; step four object records' animations then rebuild the sprite display
 ; list
@@ -1507,9 +1550,27 @@ loc_0a01:
 0A08: CD EF 02        CALL    $02EF               ; {code.rebuildSpriteDisplayList}
 0A0B: C9              RET                         
 
-; ---- $0A0C-$0A27: data ----
-0A0C: 1A DD 77 06 13 1A 13 DD 77 04 7E DD 77 0C 23 7E
-0A1C: DD 77 0D DD 36 0E 00 23 C9 21 41 8D
+; seed one object record from a descriptor and coordinate stream
+seedObjectRecord:
+0A0C: 1A              LD      A,(DE)              
+0A0D: DD 77 06        LD      (IX+$06),A          
+0A10: 13              INC     DE                  
+0A11: 1A              LD      A,(DE)              
+0A12: 13              INC     DE                  
+0A13: DD 77 04        LD      (IX+$04),A          
+0A16: 7E              LD      A,(HL)              
+0A17: DD 77 0C        LD      (IX+$0C),A          
+0A1A: 23              INC     HL                  
+0A1B: 7E              LD      A,(HL)              
+0A1C: DD 77 0D        LD      (IX+$0D),A          
+0A1F: DD 36 0E 00     LD      (IX+$0E),$00        
+0A23: 23              INC     HL                  
+0A24: C9              RET                         
+
+; seeds the frame-animation cursor, then tail-hands to the two-slot tile
+; painter, returning its result straight to this routine's own caller
+primeAttractAnimAndPaintTileBlocks:
+0A25: 21 41 8D        LD      HL,$8D41            
 
 ; advance the 4-phase attract animation and repaint its tile block
 advanceAttractAnimationAndRepaint:
@@ -1545,30 +1606,172 @@ paintTileBlock2x2:
 0A50: 77              LD      (HL),A              ; stamp the bottom-left cell -- closes the 2x2 square
 0A51: C9              RET                         
 
-; ---- $0A52-$0BB4: data ----
-0A52: 21 AA 82 11 72 0A CD 40 0A 21 6A 82 11 72 0A CD
-0A62: 40 0A C9 0C 0C 0E 0E 0E 07 07 07 17 17 17 14 0E
-0A72: 00 00 00 00 5D 2D EF 68 38 38 12 42 0A 08 0A 0E
-0A82: 0A 13 0A 16 FF 10 40 40 40 10 10 20 1F 1F 29 11
-0A92: 1E 10 10 40 40 40 10 10 12 25 25 29 11 1E 10 10
-0AA2: 40 40 40 10 10 1D 11 1D 11 10 10 10 10 40 40 40
-0AB2: 10 10 27 1F 1C 16 10 10 10 10 40 40 40 10 10 12
-0AC2: 1F 23 23 10 10 10 21 41 8D 35 20 03 CD 28 0A CD
-0AD2: F8 09 21 50 8E 35 C0 36 02 2A 54 8E 7E 23 22 54
-0AE2: 8E 2A 56 8E 77 11 E0 FF 19 22 56 8E 21 52 8E 35
-0AF2: C0 36 0D 21 50 8E 36 14 2C 34 2A 56 8E 11 00 00
-0B02: 06 0E 7E 83 5F 30 01 14 3E 20 85 6F 30 01 24 10
-0B12: F1 2A 48 8F 7E BB C2 42 74 23 7E BA C2 EA 76 23
-0B22: 22 48 8F C9 C6 01 C4 01 8C 01 A8 01 A7 01 BC 1C
-0B32: 21 BC 82 11 E0 FF 06 0A 7E 19 BE C2 B3 08 10 F8
-0B42: 21 41 8D 35 20 03 CD 28 0A CD F8 09 21 50 8E 35
-0B52: C0 36 01 2C 35 3A 53 8E 3D 21 AB 0B CD 45 0C ED
-0B62: 53 56 8E 21 53 8E 35 C0 21 50 8E 36 96 2C AF 77
-0B72: 21 62 84 57 5F 0E 0E 06 1D 7B 86 30 01 14 5F 23
-0B82: 10 F7 7D C6 03 6F 30 01 24 0D 20 EB 2A 48 8F 7B
-0B92: BE C2 B3 08 23 7E BA C2 E9 08 AF 32 48 8F 32 49
-0BA2: 8F 3E 03 32 05 88 C3 00 0E 59 86 56 86 53 86 4E
-0BB2: 86 4B 86
+; paint two 2x2 tile blocks into video RAM from one shared source pattern
+paintTwo2x2TileBlocks:
+0A52: 21 AA 82        LD      HL,$82AA            
+0A55: 11 72 0A        LD      DE,$0A72            
+0A58: CD 40 0A        CALL    $0A40               ; {code.paintTileBlock2x2}
+0A5B: 21 6A 82        LD      HL,$826A            
+0A5E: 11 72 0A        LD      DE,$0A72            
+0A61: CD 40 0A        CALL    $0A40               ; {code.paintTileBlock2x2}
+0A64: C9              RET                         
+
+; ---- $0A65-$0AC7: data ----
+0A65: 0C 0C 0E 0E 0E 07 07 07 17 17 17 14 0E 00 00 00
+0A75: 00 5D 2D EF 68 38 38 12 42 0A 08 0A 0E 0A 13 0A
+0A85: 16 FF 10 40 40 40 10 10 20 1F 1F 29 11 1E 10 10
+0A95: 40 40 40 10 10 12 25 25 29 11 1E 10 10 40 40 40
+0AA5: 10 10 1D 11 1D 11 10 10 10 10 40 40 40 10 10 27
+0AB5: 1F 1C 16 10 10 10 10 40 40 40 10 10 12 1F 23 23
+0AC5: 10 10 10
+
+; attract sub-state 5 handler (ROM 0x0ac8-0x0b25)
+typeAttractTextColumn:
+0AC8: 21 41 8D        LD      HL,$8D41            
+0ACB: 35              DEC     (HL)                
+0ACC: 20 03           JR      NZ,$0AD1            ; {code.loc_0ad1}
+0ACE: CD 28 0A        CALL    $0A28               ; {code.advanceAttractAnimationAndRepaint}
+
+loc_0ad1:
+0AD1: CD F8 09        CALL    $09F8               ; {code.advanceFourObjectAnimsAndRebuildList}
+0AD4: 21 50 8E        LD      HL,$8E50            
+0AD7: 35              DEC     (HL)                
+0AD8: C0              RET     NZ                  
+0AD9: 36 02           LD      (HL),$02            
+0ADB: 2A 54 8E        LD      HL,($8E54)          ; {hard.workRam+654}
+0ADE: 7E              LD      A,(HL)              
+0ADF: 23              INC     HL                  
+0AE0: 22 54 8E        LD      ($8E54),HL          ; {hard.workRam+654}
+0AE3: 2A 56 8E        LD      HL,($8E56)          ; {hard.workRam+656}
+0AE6: 77              LD      (HL),A              
+0AE7: 11 E0 FF        LD      DE,$FFE0            
+0AEA: 19              ADD     HL,DE               
+0AEB: 22 56 8E        LD      ($8E56),HL          ; {hard.workRam+656}
+0AEE: 21 52 8E        LD      HL,$8E52            
+0AF1: 35              DEC     (HL)                
+0AF2: C0              RET     NZ                  
+0AF3: 36 0D           LD      (HL),$0D            
+0AF5: 21 50 8E        LD      HL,$8E50            
+0AF8: 36 14           LD      (HL),$14            
+0AFA: 2C              INC     L                   
+0AFB: 34              INC     (HL)                
+0AFC: 2A 56 8E        LD      HL,($8E56)          ; {hard.workRam+656}
+0AFF: 11 00 00        LD      DE,$0000            
+0B02: 06 0E           LD      B,$0E               
+
+loc_0b04:
+0B04: 7E              LD      A,(HL)              
+0B05: 83              ADD     A,E                 
+0B06: 5F              LD      E,A                 
+0B07: 30 01           JR      NC,$0B0A            ; {code.loc_0b0a}
+0B09: 14              INC     D                   
+
+loc_0b0a:
+0B0A: 3E 20           LD      A,$20               
+0B0C: 85              ADD     A,L                 
+0B0D: 6F              LD      L,A                 
+0B0E: 30 01           JR      NC,$0B11            ; {code.loc_0b11}
+0B10: 24              INC     H                   
+
+loc_0b11:
+0B11: 10 F1           DJNZ    $0B04               ; {code.loc_0b04}
+0B13: 2A 48 8F        LD      HL,($8F48)          ; {hard.workRam+748}
+0B16: 7E              LD      A,(HL)              
+0B17: BB              CP      E                   
+0B18: C2 42 74        JP      NZ,$7442            ; {code.dispatchSelfTestState}
+0B1B: 23              INC     HL                  
+0B1C: 7E              LD      A,(HL)              
+0B1D: BA              CP      D                   
+0B1E: C2 EA 76        JP      NZ,$76EA            ; {code.runObjectAndEnemyActorUpdate}
+0B21: 23              INC     HL                  
+0B22: 22 48 8F        LD      ($8F48),HL          ; {hard.workRam+748}
+0B25: C9              RET                         
+
+; ---- $0B26-$0B31: data ----
+0B26: C6 01 C4 01 8C 01 A8 01 A7 01 BC 1C
+
+; attract sub-state 6 handler
+advanceAttractSequenceToPlay:
+0B32: 21 BC 82        LD      HL,$82BC            
+0B35: 11 E0 FF        LD      DE,$FFE0            
+0B38: 06 0A           LD      B,$0A               
+
+loc_0b3a:
+0B3A: 7E              LD      A,(HL)              
+0B3B: 19              ADD     HL,DE               
+0B3C: BE              CP      (HL)                
+0B3D: C2 B3 08        JP      NZ,$08B3            ; {code.resetToAttractScreenStart}
+0B40: 10 F8           DJNZ    $0B3A               ; {code.loc_0b3a}
+0B42: 21 41 8D        LD      HL,$8D41            
+0B45: 35              DEC     (HL)                
+0B46: 20 03           JR      NZ,$0B4B            ; {code.loc_0b4b}
+0B48: CD 28 0A        CALL    $0A28               ; {code.advanceAttractAnimationAndRepaint}
+
+loc_0b4b:
+0B4B: CD F8 09        CALL    $09F8               ; {code.advanceFourObjectAnimsAndRebuildList}
+0B4E: 21 50 8E        LD      HL,$8E50            
+0B51: 35              DEC     (HL)                
+0B52: C0              RET     NZ                  
+0B53: 36 01           LD      (HL),$01            
+0B55: 2C              INC     L                   
+0B56: 35              DEC     (HL)                
+0B57: 3A 53 8E        LD      A,($8E53)           ; {hard.workRam+653}
+0B5A: 3D              DEC     A                   
+0B5B: 21 AB 0B        LD      HL,$0BAB            
+0B5E: CD 45 0C        CALL    $0C45               ; {code.fetchWordFromTableIndex}
+0B61: ED 53 56 8E     LD      ($8E56),DE          ; {hard.workRam+656}
+0B65: 21 53 8E        LD      HL,$8E53            
+0B68: 35              DEC     (HL)                
+0B69: C0              RET     NZ                  
+0B6A: 21 50 8E        LD      HL,$8E50            
+0B6D: 36 96           LD      (HL),$96            
+0B6F: 2C              INC     L                   
+0B70: AF              XOR     A                   
+0B71: 77              LD      (HL),A              
+0B72: 21 62 84        LD      HL,$8462            
+0B75: 57              LD      D,A                 
+0B76: 5F              LD      E,A                 
+0B77: 0E 0E           LD      C,$0E               
+
+loc_0b79:
+0B79: 06 1D           LD      B,$1D               
+
+loc_0b7b:
+0B7B: 7B              LD      A,E                 
+0B7C: 86              ADD     A,(HL)              
+0B7D: 30 01           JR      NC,$0B80            ; {code.loc_0b80}
+0B7F: 14              INC     D                   
+
+loc_0b80:
+0B80: 5F              LD      E,A                 
+0B81: 23              INC     HL                  
+0B82: 10 F7           DJNZ    $0B7B               ; {code.loc_0b7b}
+0B84: 7D              LD      A,L                 
+0B85: C6 03           ADD     A,$03               
+0B87: 6F              LD      L,A                 
+0B88: 30 01           JR      NC,$0B8B            ; {code.loc_0b8b}
+0B8A: 24              INC     H                   
+
+loc_0b8b:
+0B8B: 0D              DEC     C                   
+0B8C: 20 EB           JR      NZ,$0B79            ; {code.loc_0b79}
+0B8E: 2A 48 8F        LD      HL,($8F48)          ; {hard.workRam+748}
+0B91: 7B              LD      A,E                 
+0B92: BE              CP      (HL)                
+0B93: C2 B3 08        JP      NZ,$08B3            ; {code.resetToAttractScreenStart}
+0B96: 23              INC     HL                  
+0B97: 7E              LD      A,(HL)              
+0B98: BA              CP      D                   
+0B99: C2 E9 08        JP      NZ,$08E9            ; {code.blankRowThenFloodColorsAndAdvanceAttract}
+0B9C: AF              XOR     A                   
+0B9D: 32 48 8F        LD      ($8F48),A           ; {hard.workRam+748}
+0BA0: 32 49 8F        LD      ($8F49),A           ; {hard.workRam+749}
+0BA3: 3E 03           LD      A,$03               
+0BA5: 32 05 88        LD      ($8805),A           ; {hard.workRam+5}
+0BA8: C3 00 0E        JP      $0E00               ; {code.resetActorStateForBoard}
+
+; ---- $0BAB-$0BB4: data ----
+0BAB: 59 86 56 86 53 86 4E 86 4B 86
 
 ; shared attract/board-handler epilogue
 advanceGameStateOnCreditOrStartPress:
@@ -6378,12 +6581,32 @@ tickPhaseTimerAndMaybeRunResetScan:
 2B2F: 28 28           JR      Z,$2B59             ; {code.checksumIntegrityStripAndDispatchSpawn} timer expired -> finish the wipe
 
 loc_2b31:
-2B31: CD 94 7E        CALL    $7E94               ; {code.dispatchWriteAnimStateAndPollStart} run the collision/hit scan
+2B31: CD 94 7E        CALL    $7E94               ; {code.dispatchWriteAnimStateAndPollStart} run the name-entry pre-pass
 
-; ---- $2B34-$2B58: data ----
-2B34: 3A FC 89 A7 C8 3A 08 88 E6 07 C0 3A FF 89 2A FD
-2B44: 89 11 20 00 06 1C 77 19 10 FC 3C FE 10 38 02 3E
-2B54: 06 32 FF 89 C9
+loc_2b34:
+2B34: 3A FC 89        LD      A,($89FC)           ; {hard.workRam+1FC}
+2B37: A7              AND     A                   
+2B38: C8              RET     Z                   
+2B39: 3A 08 88        LD      A,($8808)           ; {hard.workRam+8}
+2B3C: E6 07           AND     $07                 
+2B3E: C0              RET     NZ                  ; act only on certain frames
+2B3F: 3A FF 89        LD      A,($89FF)           ; {hard.workRam+1FF} set up the column wipe
+2B42: 2A FD 89        LD      HL,($89FD)          ; {hard.workRam+1FD} load the rebuild write cursor
+2B45: 11 20 00        LD      DE,$0020            ; one tile row per step
+2B48: 06 1C           LD      B,$1C               ; 0x1c cells down the column
+
+loc_2b4a:
+2B4A: 77              LD      (HL),A              ; paint the tile down the column
+2B4B: 19              ADD     HL,DE               ; drop down one row
+2B4C: 10 FC           DJNZ    $2B4A               ; {code.loc_2b4a} fill the whole column
+2B4E: 3C              INC     A                   ; step the rebuild row index
+2B4F: FE 10           CP      $10                 ; advance the fill tile, wrapping to 6
+2B51: 38 02           JR      C,$2B55             ; {code.loc_2b55} not yet: keep it
+2B53: 3E 06           LD      A,$06               ; wrap the row index back to six
+
+loc_2b55:
+2B55: 32 FF 89        LD      ($89FF),A           ; {hard.workRam+1FF} store the next fill tile
+2B58: C9              RET                         
 
 ; integrity-strip reset scan: blank an eight-tall attribute column (one
 ; tile-row up per pass) to the base attribute value, then checksum a
